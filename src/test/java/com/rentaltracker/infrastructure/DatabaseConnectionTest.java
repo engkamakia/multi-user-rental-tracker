@@ -103,6 +103,24 @@ public class DatabaseConnectionTest {
         }
     }
 
-    
+    @Test
+    void shouldRejectItemWithNonexistentOwner() throws SQLException, IOException {
+        DatabaseConnection databaseConnection =
+                new DatabaseConnection(createTemporaryDatabaseUrl());
+
+        try (Connection connection = databaseConnection.getConnection();
+            Statement statement = connection.createStatement()) {
+
+            assertThrows(SQLException.class, () ->
+                    statement.executeUpdate(
+                            """
+                            INSERT INTO listed_items
+                            (owner_id, item_name, description, cost_per_day, status)
+                            VALUES (999, 'Ladder', 'Aluminium ladder', 5, 'available')
+                            """
+                    )
+            );
+        }
+    }    
 
 }
