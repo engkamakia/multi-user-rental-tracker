@@ -123,4 +123,24 @@ public class DatabaseConnectionTest {
         }
     }    
 
+    @Test
+    void shouldRejectInvalidItemStatus() throws SQLException, IOException{
+        DatabaseConnection databaseConnection = new DatabaseConnection(createTemporaryDatabaseUrl());
+
+        try(Connection connection= databaseConnection.getConnection();
+            Statement statement = connection.createStatement()){
+                statement.executeUpdate("INSERT INTO users (username) VALUES ('esther')");
+                assertThrows(SQLException.class, () ->
+                    statement.executeUpdate(
+                        """
+                        INSERT INTO listed_items
+                        (owner_id, item_name, description, cost_per_day, status)
+                        VALUES (1, 'Laptop', 'HP laptop', 10, 'pending')
+                        """
+                    )
+                );
+            }
+
+    }   
+
 }
