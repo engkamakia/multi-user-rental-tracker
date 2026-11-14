@@ -205,4 +205,37 @@ public class DatabaseConnectionTest {
         }
     }
 
+    @Test
+    void shouldRejectInvalidRentalStatus() throws SQLException, IOException {
+        DatabaseConnection databaseConnection =
+                new DatabaseConnection(createTemporaryDatabaseUrl());
+
+        try (Connection connection = databaseConnection.getConnection();
+            Statement statement = connection.createStatement()) {
+
+            statement.executeUpdate(
+                    "INSERT INTO users (id, username) VALUES (1, 'esther')"
+            );
+
+            statement.executeUpdate(
+                    """
+                    INSERT INTO listed_items
+                    (item_id, owner_id, item_name, description, cost_per_day, status)
+                    VALUES (1, 1, 'Laptop', 'HP laptop', 10, 'available')
+                    """
+            );
+
+            assertThrows(SQLException.class, () ->
+                    statement.executeUpdate(
+                            """
+                            INSERT INTO rentals
+                            (item_id, renter_id, start_time, end_time, status)
+                            VALUES (1, 1, '2026-11-14 10:00',
+                                    '2026-11-15 10:00', 'pending')
+                            """
+                    )
+            );
+        }
+    }
+
 }
