@@ -141,6 +141,68 @@ public class DatabaseConnectionTest {
                 );
             }
 
+    
     }   
+
+    @Test
+    void shouldRejectRentalWithNonexistentItem() throws SQLException, IOException {
+        DatabaseConnection databaseConnection =
+                new DatabaseConnection(createTemporaryDatabaseUrl());
+
+        try (Connection connection = databaseConnection.getConnection();
+            Statement statement = connection.createStatement()) {
+
+            statement.executeUpdate(
+                    "INSERT INTO users (username) VALUES ('esther')"
+            );
+
+            assertThrows(SQLException.class, () ->
+                    statement.executeUpdate(
+                            """
+                            INSERT INTO rentals
+                            (item_id, renter_id, start_time, end_time, status)
+                            VALUES (999, 1, '2026-11-11 10:00',
+                                    '2026-11-12 10:00', 'active')
+                            """
+                    )
+            );
+        }
+    }
+
+    @Test
+    void shouldRejectRentalWithNonexistentRenter() throws SQLException, IOException {
+        DatabaseConnection databaseConnection =
+                new DatabaseConnection(createTemporaryDatabaseUrl());
+
+        try (Connection connection = databaseConnection.getConnection();
+            Statement statement = connection.createStatement()) {
+
+            // Create a valid owner
+            statement.executeUpdate(
+                    "INSERT INTO users (id, username) VALUES (1, 'esther')"
+            );
+
+            // Create a valid item owned by Esther
+            statement.executeUpdate(
+                    """
+                    INSERT INTO listed_items
+                    (item_id, owner_id, item_name, description, cost_per_day, status)
+                    VALUES (1, 1, 'Laptop', 'HP laptop', 10, 'available')
+                    """
+            );
+
+            // Attempt to rent the item using a nonexistent renter
+            assertThrows(SQLException.class, () ->
+                    statement.executeUpdate(
+                            """
+                            INSERT INTO rentals
+                            (item_id, renter_id, start_time, end_time, status)
+                            VALUES (1, 999, '2026-11-14 10:00',
+                                    '2026-11-15 10:00', 'active')
+                            """
+                    )
+            );
+        }
+    }
 
 }
