@@ -8,7 +8,6 @@
     <artifactId>rental-tracker</artifactId>
     <version>1.0-SNAPSHOT</version>
 
-</project>
 
 <properties>
     <maven.compiler.release>21</maven.compiler.release>
@@ -36,3 +35,49 @@
     </dependency>
 
 </dependencies>
+
+<build>
+    <plugins>
+
+        <!-- Compile Java source code -->
+        <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-compiler-plugin</artifactId>
+            <version>3.14.1</version>
+        </plugin>
+
+        <!-- Run automated tests -->
+        <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <version>3.5.3</version>
+        </plugin>
+
+        <!-- Generate code coverage reports -->
+        <plugin>
+            <groupId>org.jacoco</groupId>
+            <artifactId>jacoco-maven-plugin</artifactId>
+            <version>${jacoco.version}</version>
+            <executions>
+
+                <execution>
+                    <goals>
+                        <goal>prepare-agent</goal>
+                    </goals>
+                </execution>
+
+                <execution>
+                    <id>report</id>
+                    <phase>test</phase>
+                    <goals>
+                        <goal>report</goal>
+                    </goals>
+                </execution>
+
+            </executions>
+        </plugin>
+
+    </plugins>
+</build>
+
+</project>
