@@ -12,4 +12,35 @@ public class Item {
     private String status;
     private LocalDateTime createdAt;
 
+    public Item(int id, int ownerId, String name, String description,
+            double costPerDay, String status, LocalDateTime createdAt) {
+
+        this.id = id;
+        this.ownerId = ownerId;
+        this.name = name;
+        this.description = description;
+        this.costPerDay = costPerDay;
+        this.status = status;
+        this.createdAt = createdAt;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public double getCostPerDay() {
+        return costPerDay;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public LocalDateTime getCreatedAt() {
+    return createdAt;
+    }
 }
