@@ -9,11 +9,11 @@ public class Item {
     private String name;
     private String description;
     private double costPerDay;
-    private String status;
+    private ItemStatus status;
     private LocalDateTime createdAt;
 
     public Item(int id, int ownerId, String name, String description,
-            double costPerDay, String status, LocalDateTime createdAt) {
+            double costPerDay, ItemStatus status, LocalDateTime createdAt) {
 
         this.id = id;
         this.ownerId = ownerId;
@@ -36,7 +36,7 @@ public class Item {
         return costPerDay;
     }
 
-    public String getStatus() {
+    public ItemStatus getStatus() {
         return status;
     }
 
