@@ -43,4 +43,9 @@ public class Rental {
     public RentalStatus getStatus() {
         return status;
     }
+
+    public void close() {
+    this.status = RentalStatus.CLOSED;
+    this.returnedAt = LocalDateTime.now();
+}
 }
