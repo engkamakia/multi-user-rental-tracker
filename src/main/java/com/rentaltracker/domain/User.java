@@ -14,4 +14,16 @@ public class User {
         this.createdAt = createdAt;
     }
 
+    public int getId() {
+    return id;
+}
+
+public String getUsername() {
+    return username;
+}
+
+public LocalDateTime getCreatedAt() {
+    return createdAt;
+}
+
 }
