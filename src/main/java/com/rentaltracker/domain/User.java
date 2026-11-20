@@ -8,4 +8,10 @@ public class User {
     private String username;
     private LocalDateTime createdAt;
 
+    public User(int id, String username, LocalDateTime createdAt) {
+        this.id = id;
+        this.username = username;
+        this.createdAt = createdAt;
+    }
+
 }
