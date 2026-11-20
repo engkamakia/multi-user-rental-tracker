@@ -15,15 +15,15 @@ public class User {
     }
 
     public int getId() {
-    return id;
-}
+        return id;
+    }
 
-public String getUsername() {
-    return username;
-}
+    public String getUsername() {
+        return username;
+    }
 
-public LocalDateTime getCreatedAt() {
-    return createdAt;
-}
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
 
 }
