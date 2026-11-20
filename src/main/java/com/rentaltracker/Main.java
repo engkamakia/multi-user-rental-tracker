@@ -1,8 +1,9 @@
 package com.rentaltracker;
 
 import com.rentaltracker.infrastructure.DatabaseConnection;
-import java.sql.Connection;
+
 import java.sql.SQLException;
+import java.io.IOException;
 
 public class Main {
 
@@ -10,11 +11,13 @@ public class Main {
 
         DatabaseConnection databaseConnection = new DatabaseConnection();
 
-        try (Connection connection = databaseConnection.connect()) {
-            System.out.println("Database connected successfully!");
+        try {
+            databaseConnection.initializeDatabase();
 
-        } catch (SQLException e) {
-            System.out.println("Database connection failed: " + e.getMessage());
+            System.out.println("Database initialized successfully!");
+
+        } catch (SQLException | IOException e) {
+            System.out.println("Database initialization failed: " + e.getMessage());
         }
     }
 }
