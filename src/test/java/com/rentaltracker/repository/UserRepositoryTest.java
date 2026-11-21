@@ -59,4 +59,12 @@ class UserRepositoryTest {
         assertNotNull(userById);
         assertEquals("George", userById.getUsername());
     }
+
+    @Test
+    void shouldReturnNullWhenUserDoesNotExist() throws SQLException {
+
+        User foundUser = userRepository.findByUsername("Unknown");
+
+        assertNull(foundUser);
+    }
 }
