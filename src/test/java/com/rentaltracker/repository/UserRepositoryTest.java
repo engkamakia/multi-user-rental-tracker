@@ -25,8 +25,7 @@ class UserRepositoryTest {
 
         String databasePath = tempDir.resolve("test.db").toString();
 
-        DatabaseConnection databaseConnection =
-                new DatabaseConnection("jdbc:sqlite:" + databasePath);
+        DatabaseConnection databaseConnection = new DatabaseConnection("jdbc:sqlite:" + databasePath);
 
         databaseConnection.initializeDatabase();
 
@@ -34,15 +33,30 @@ class UserRepositoryTest {
     }
 
     @Test
-void shouldSaveAndFindUserByUsername() throws SQLException {
+    void shouldSaveAndFindUserByUsername() throws SQLException {
 
-    User user = new User(0, "George", null);
+        User user = new User(0, "George", null);
 
-    userRepository.save(user);
+        userRepository.save(user);
 
-    User foundUser = userRepository.findByUsername("George");
+        User foundUser = userRepository.findByUsername("George");
 
-    assertNotNull(foundUser);
-    assertEquals("George", foundUser.getUsername());
-}
+        assertNotNull(foundUser);
+        assertEquals("George", foundUser.getUsername());
+    }
+
+    @Test
+    void shouldFindUserById() throws SQLException {
+
+        User user = new User(0, "George", null);
+
+        userRepository.save(user);
+
+        User foundUser = userRepository.findByUsername("George");
+
+        User userById = userRepository.findById(foundUser.getId());
+
+        assertNotNull(userById);
+        assertEquals("George", userById.getUsername());
+    }
 }

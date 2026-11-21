@@ -61,27 +61,27 @@ public class UserRepository {
 
     public User findById(int id) throws SQLException {
 
-<span class="nc" id="L64">        String sql = &quot;SELECT * FROM users WHERE id = ?&quot;;</span>
+<span class="fc" id="L64">        String sql = &quot;SELECT * FROM users WHERE id = ?&quot;;</span>
 
-<span class="nc" id="L66">        try (Connection connection = databaseConnection.connect();</span>
-<span class="nc" id="L67">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L66">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L67">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="nc" id="L69">            statement.setInt(1, id);</span>
+<span class="fc" id="L69">            statement.setInt(1, id);</span>
 
-<span class="nc" id="L71">            try (ResultSet resultSet = statement.executeQuery()) {</span>
+<span class="fc" id="L71">            try (ResultSet resultSet = statement.executeQuery()) {</span>
 
-<span class="nc bnc" id="L73" title="All 2 branches missed.">                if (resultSet.next()) {</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">                if (resultSet.next()) {</span>
 
-<span class="nc" id="L75">                    String username = resultSet.getString(&quot;username&quot;);</span>
+<span class="fc" id="L75">                    String username = resultSet.getString(&quot;username&quot;);</span>
 
-<span class="nc" id="L77">                    String createdAtText = resultSet.getString(&quot;created_at&quot;);</span>
-<span class="nc" id="L78">                    LocalDateTime createdAt = LocalDateTime.parse(</span>
-<span class="nc" id="L79">                            createdAtText.replace(&quot; &quot;, &quot;T&quot;));</span>
+<span class="fc" id="L77">                    String createdAtText = resultSet.getString(&quot;created_at&quot;);</span>
+<span class="fc" id="L78">                    LocalDateTime createdAt = LocalDateTime.parse(</span>
+<span class="fc" id="L79">                            createdAtText.replace(&quot; &quot;, &quot;T&quot;));</span>
 
-<span class="nc" id="L81">                    return new User(id, username, createdAt);</span>
+<span class="fc" id="L81">                    return new User(id, username, createdAt);</span>
                 }
             }
-<span class="nc bnc" id="L84" title="All 2 branches missed.">        }</span>
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">        }</span>
 
 <span class="nc" id="L86">        return null;</span>
     }
