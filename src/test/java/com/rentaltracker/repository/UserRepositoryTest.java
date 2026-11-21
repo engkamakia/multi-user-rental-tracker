@@ -67,4 +67,12 @@ class UserRepositoryTest {
 
         assertNull(foundUser);
     }
+
+    @Test
+    void shouldReturnNullWhenUserIdDoesNotExist() throws SQLException {
+
+        User foundUser = userRepository.findById(999);
+
+        assertNull(foundUser);
+    }
 }
