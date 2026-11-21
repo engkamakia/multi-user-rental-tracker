@@ -12,11 +12,17 @@ import java.time.LocalDateTime;
 
 public class UserRepository {
 
+    private final DatabaseConnection databaseConnection;
+
+    public UserRepository(DatabaseConnection databaseConnection) {
+        this.databaseConnection = databaseConnection;
+    }
+
     public void save(User user) throws SQLException {
 
         String sql = "INSERT INTO users (username) VALUES (?)";
 
-        try (Connection connection = new DatabaseConnection().connect();
+        try (Connection connection = databaseConnection.connect();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, user.getUsername());
@@ -29,7 +35,7 @@ public class UserRepository {
 
         String sql = "SELECT * FROM users WHERE username = ?";
 
-        try (Connection connection = new DatabaseConnection().connect();
+        try (Connection connection = databaseConnection.connect();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, username);
@@ -57,7 +63,7 @@ public class UserRepository {
 
         String sql = "SELECT * FROM users WHERE id = ?";
 
-        try (Connection connection = new DatabaseConnection().connect();
+        try (Connection connection = databaseConnection.connect();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, id);

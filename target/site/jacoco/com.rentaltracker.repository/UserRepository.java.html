@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">com.rentaltracker.repository</a> &gt; <span class="el_source">UserRepository.java</span></div><h1>UserRepository.java</h1><pre class="source lang-java linenums">package com.rentaltracker.repository;
+
+import com.rentaltracker.domain.User;
+import com.rentaltracker.infrastructure.DatabaseConnection;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+
+import java.sql.ResultSet;
+import java.time.LocalDateTime;
+
+public class UserRepository {
+
+    private final DatabaseConnection databaseConnection;
+
+<span class="fc" id="L17">    public UserRepository(DatabaseConnection databaseConnection) {</span>
+<span class="fc" id="L18">        this.databaseConnection = databaseConnection;</span>
+<span class="fc" id="L19">    }</span>
+
+    public void save(User user) throws SQLException {
+
+<span class="fc" id="L23">        String sql = &quot;INSERT INTO users (username) VALUES (?)&quot;;</span>
+
+<span class="fc" id="L25">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L26">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+
+<span class="fc" id="L28">            statement.setString(1, user.getUsername());</span>
+
+<span class="fc" id="L30">            statement.executeUpdate();</span>
+        }
+<span class="fc" id="L32">    }</span>
+
+    public User findByUsername(String username) throws SQLException {
+
+<span class="fc" id="L36">        String sql = &quot;SELECT * FROM users WHERE username = ?&quot;;</span>
+
+<span class="fc" id="L38">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L39">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+
+<span class="fc" id="L41">            statement.setString(1, username);</span>
+
+<span class="fc" id="L43">            try (ResultSet resultSet = statement.executeQuery()) {</span>
+
+<span class="pc bpc" id="L45" title="1 of 2 branches missed.">                if (resultSet.next()) {</span>
+
+<span class="fc" id="L47">                    int id = resultSet.getInt(&quot;id&quot;);</span>
+<span class="fc" id="L48">                    String foundUsername = resultSet.getString(&quot;username&quot;);</span>
+
+<span class="fc" id="L50">                    String createdAtText = resultSet.getString(&quot;created_at&quot;);</span>
+<span class="fc" id="L51">                    LocalDateTime createdAt = LocalDateTime.parse(</span>
+<span class="fc" id="L52">                            createdAtText.replace(&quot; &quot;, &quot;T&quot;));</span>
+
+<span class="fc" id="L54">                    return new User(id, foundUsername, createdAt);</span>
+                }
+            }
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        }</span>
+
+<span class="nc" id="L59">        return null;</span>
+    }
+
+    public User findById(int id) throws SQLException {
+
+<span class="nc" id="L64">        String sql = &quot;SELECT * FROM users WHERE id = ?&quot;;</span>
+
+<span class="nc" id="L66">        try (Connection connection = databaseConnection.connect();</span>
+<span class="nc" id="L67">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+
+<span class="nc" id="L69">            statement.setInt(1, id);</span>
+
+<span class="nc" id="L71">            try (ResultSet resultSet = statement.executeQuery()) {</span>
+
+<span class="nc bnc" id="L73" title="All 2 branches missed.">                if (resultSet.next()) {</span>
+
+<span class="nc" id="L75">                    String username = resultSet.getString(&quot;username&quot;);</span>
+
+<span class="nc" id="L77">                    String createdAtText = resultSet.getString(&quot;created_at&quot;);</span>
+<span class="nc" id="L78">                    LocalDateTime createdAt = LocalDateTime.parse(</span>
+<span class="nc" id="L79">                            createdAtText.replace(&quot; &quot;, &quot;T&quot;));</span>
+
+<span class="nc" id="L81">                    return new User(id, username, createdAt);</span>
+                }
+            }
+<span class="nc bnc" id="L84" title="All 2 branches missed.">        }</span>
+
+<span class="nc" id="L86">        return null;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

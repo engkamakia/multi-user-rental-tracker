@@ -10,10 +10,18 @@ import java.nio.charset.StandardCharsets;
 
 public class DatabaseConnection {
 
-    private static final String URL = "jdbc:sqlite:rental_tracker.db";
+    private final String url;
+
+    public DatabaseConnection() {
+        this("jdbc:sqlite:rental_tracker.db");
+    }
+
+    public DatabaseConnection(String url) {
+        this.url = url;
+    }
 
     public Connection connect() throws SQLException {
-        return DriverManager.getConnection(URL);
+        return DriverManager.getConnection(url);
     }
 
     public void initializeDatabase() throws SQLException, IOException {
