@@ -52,4 +52,31 @@ public class UserRepository {
 
         return null;
     }
+
+    public User findById(int id) throws SQLException {
+
+        String sql = "SELECT * FROM users WHERE id = ?";
+
+        try (Connection connection = new DatabaseConnection().connect();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, id);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                if (resultSet.next()) {
+
+                    String username = resultSet.getString("username");
+
+                    String createdAtText = resultSet.getString("created_at");
+                    LocalDateTime createdAt = LocalDateTime.parse(
+                            createdAtText.replace(" ", "T"));
+
+                    return new User(id, username, createdAt);
+                }
+            }
+        }
+
+        return null;
+    }
 }
