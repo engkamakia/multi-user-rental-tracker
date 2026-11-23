@@ -64,7 +64,7 @@ public class ItemRepository {
 
 <span class="fc" id="L65">            try (ResultSet resultSet = statement.executeQuery()) {</span>
 
-<span class="pc bpc" id="L67" title="1 of 2 branches missed.">                if (resultSet.next()) {</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">                if (resultSet.next()) {</span>
 
 <span class="fc" id="L69">                    int itemId = resultSet.getInt(&quot;item_id&quot;);</span>
 <span class="fc" id="L70">                    int ownerId = resultSet.getInt(&quot;owner_id&quot;);</span>
@@ -92,7 +92,7 @@ public class ItemRepository {
             }
 <span class="pc bpc" id="L93" title="1 of 2 branches missed.">        }</span>
 
-<span class="nc" id="L95">        return null;</span>
+<span class="fc" id="L95">        return null;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -68,4 +68,12 @@ class ItemRepositoryTest {
         assertEquals(500.0, savedItem.getCostPerDay());
         assertEquals(ItemStatus.AVAILABLE, savedItem.getStatus());
     }
+
+    @Test
+    void shouldReturnNullWhenItemDoesNotExist() throws SQLException {
+
+        Item foundItem = itemRepository.findById(999);
+
+        assertNull(foundItem);
+    }
 }
