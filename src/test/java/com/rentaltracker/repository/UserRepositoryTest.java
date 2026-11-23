@@ -13,23 +13,28 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.rentaltracker.domain.User;
 
+import java.sql.Connection;
+import java.sql.Statement;
+
 class UserRepositoryTest {
 
     @TempDir
     Path tempDir;
 
     private UserRepository userRepository;
+    private DatabaseConnection databaseConnection;
 
     @BeforeEach
     void setUp() throws SQLException, IOException {
 
         String databasePath = tempDir.resolve("test.db").toString();
 
-        DatabaseConnection databaseConnection = new DatabaseConnection("jdbc:sqlite:" + databasePath);
+        databaseConnection = new DatabaseConnection("jdbc:sqlite:" + databasePath);
 
         databaseConnection.initializeDatabase();
 
         userRepository = new UserRepository(databaseConnection);
+       
     }
 
     @Test
@@ -75,4 +80,17 @@ class UserRepositoryTest {
 
         assertNull(foundUser);
     }
+
+    @Test
+void shouldEnableForeignKeyEnforcement() throws SQLException {
+
+    try (Connection connection = databaseConnection.connect();
+         Statement statement = connection.createStatement()) {
+
+        var resultSet = statement.executeQuery("PRAGMA foreign_keys");
+
+        assertTrue(resultSet.next());
+        assertEquals(1, resultSet.getInt(1));
+    }
+}
 }
