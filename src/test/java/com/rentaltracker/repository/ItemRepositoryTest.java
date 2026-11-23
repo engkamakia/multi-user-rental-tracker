@@ -58,6 +58,14 @@ class ItemRepositoryTest {
                 ItemStatus.AVAILABLE,
                 LocalDateTime.now());
 
-        itemRepository.save(item);
+        int itemId = itemRepository.save(item);
+
+        Item savedItem = itemRepository.findById(itemId);
+
+        assertNotNull(savedItem);
+        assertEquals("Bicycle", savedItem.getName());
+        assertEquals(savedOwner.getId(), savedItem.getOwnerId());
+        assertEquals(500.0, savedItem.getCostPerDay());
+        assertEquals(ItemStatus.AVAILABLE, savedItem.getStatus());
     }
 }
