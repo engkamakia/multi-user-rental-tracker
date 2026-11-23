@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ItemRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">com.rentaltracker.repository</a> &gt; <span class="el_source">ItemRepository.java</span></div><h1>ItemRepository.java</h1><pre class="source lang-java linenums">package com.rentaltracker.repository;
+
+import com.rentaltracker.infrastructure.DatabaseConnection;
+
+import com.rentaltracker.domain.Item;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+
+public class ItemRepository {
+
+    private final DatabaseConnection databaseConnection;
+
+<span class="fc" id="L15">    public ItemRepository(DatabaseConnection databaseConnection) {</span>
+<span class="fc" id="L16">        this.databaseConnection = databaseConnection;</span>
+<span class="fc" id="L17">    }</span>
+
+    public void save(Item item) throws SQLException {
+
+<span class="fc" id="L21">    String sql = &quot;&quot;&quot;</span>
+            INSERT INTO listed_items
+            (owner_id, item_name, description, cost_per_day, status)
+            VALUES (?, ?, ?, ?, ?)
+            &quot;&quot;&quot;;
+
+<span class="fc" id="L27">    try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L28">         PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+
+<span class="fc" id="L30">        statement.setInt(1, item.getOwnerId());</span>
+<span class="fc" id="L31">        statement.setString(2, item.getName());</span>
+<span class="fc" id="L32">        statement.setString(3, item.getDescription());</span>
+<span class="fc" id="L33">        statement.setDouble(4, item.getCostPerDay());</span>
+<span class="fc" id="L34">        statement.setString(5, item.getStatus().name());</span>
+
+<span class="fc" id="L36">        statement.executeUpdate();</span>
+    }
+<span class="fc" id="L38">}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

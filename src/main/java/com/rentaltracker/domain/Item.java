@@ -24,6 +24,14 @@ public class Item {
         this.createdAt = createdAt;
     }
 
+    public int getId() {
+        return id;
+    }
+
+    public int getOwnerId() {
+        return ownerId;
+    }
+
     public String getName() {
         return name;
     }
@@ -41,6 +49,6 @@ public class Item {
     }
 
     public LocalDateTime getCreatedAt() {
-    return createdAt;
+        return createdAt;
     }
 }

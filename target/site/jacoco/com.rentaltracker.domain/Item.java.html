@@ -12,36 +12,44 @@ public class Item {
     private ItemStatus status;
     private LocalDateTime createdAt;
 
-    public Item(int id, int ownerId, String name, String description,
-<span class="nc" id="L16">            double costPerDay, ItemStatus status, LocalDateTime createdAt) {</span>
+<span class="fc" id="L15">    public Item(int id, int ownerId, String name, String description,</span>
+            double costPerDay, ItemStatus status, LocalDateTime createdAt) {
 
-<span class="nc" id="L18">        this.id = id;</span>
-<span class="nc" id="L19">        this.ownerId = ownerId;</span>
-<span class="nc" id="L20">        this.name = name;</span>
-<span class="nc" id="L21">        this.description = description;</span>
-<span class="nc" id="L22">        this.costPerDay = costPerDay;</span>
-<span class="nc" id="L23">        this.status = status;</span>
-<span class="nc" id="L24">        this.createdAt = createdAt;</span>
-<span class="nc" id="L25">    }</span>
+<span class="fc" id="L18">        this.id = id;</span>
+<span class="fc" id="L19">        this.ownerId = ownerId;</span>
+<span class="fc" id="L20">        this.name = name;</span>
+<span class="fc" id="L21">        this.description = description;</span>
+<span class="fc" id="L22">        this.costPerDay = costPerDay;</span>
+<span class="fc" id="L23">        this.status = status;</span>
+<span class="fc" id="L24">        this.createdAt = createdAt;</span>
+<span class="fc" id="L25">    }</span>
+
+    public int getId() {
+<span class="nc" id="L28">        return id;</span>
+    }
+
+    public int getOwnerId() {
+<span class="fc" id="L32">        return ownerId;</span>
+    }
 
     public String getName() {
-<span class="nc" id="L28">        return name;</span>
+<span class="fc" id="L36">        return name;</span>
     }
 
     public String getDescription() {
-<span class="nc" id="L32">        return description;</span>
+<span class="fc" id="L40">        return description;</span>
     }
 
     public double getCostPerDay() {
-<span class="nc" id="L36">        return costPerDay;</span>
+<span class="fc" id="L44">        return costPerDay;</span>
     }
 
     public ItemStatus getStatus() {
-<span class="nc" id="L40">        return status;</span>
+<span class="fc" id="L48">        return status;</span>
     }
 
     public LocalDateTime getCreatedAt() {
-<span class="nc" id="L44">    return createdAt;</span>
+<span class="nc" id="L52">        return createdAt;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

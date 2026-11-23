@@ -1,0 +1,63 @@
+package com.rentaltracker.repository;
+
+import com.rentaltracker.infrastructure.DatabaseConnection;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.sql.SQLException;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.rentaltracker.domain.Item;
+import com.rentaltracker.domain.ItemStatus;
+import com.rentaltracker.domain.User;
+
+import java.time.LocalDateTime;
+
+class ItemRepositoryTest {
+
+    @TempDir
+    Path tempDir;
+
+    private DatabaseConnection databaseConnection;
+    private ItemRepository itemRepository;
+
+    @BeforeEach
+    void setUp() throws SQLException, IOException {
+
+        String databasePath = tempDir.resolve("test.db").toString();
+
+        databaseConnection = new DatabaseConnection("jdbc:sqlite:" + databasePath);
+
+        databaseConnection.initializeDatabase();
+
+        itemRepository = new ItemRepository(databaseConnection);
+    }
+
+    @Test
+    void shouldSaveItem() throws SQLException {
+
+        UserRepository userRepository = new UserRepository(databaseConnection);
+
+        User owner = new User(0, "George", null);
+
+        userRepository.save(owner);
+
+        User savedOwner = userRepository.findByUsername("George");
+
+        Item item = new Item(
+                0,
+                savedOwner.getId(),
+                "Bicycle",
+                "Mountain bike",
+                500.0,
+                ItemStatus.AVAILABLE,
+                LocalDateTime.now());
+
+        itemRepository.save(item);
+    }
+}
