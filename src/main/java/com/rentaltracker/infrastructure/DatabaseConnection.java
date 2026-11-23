@@ -21,14 +21,21 @@ public class DatabaseConnection {
     }
 
     public Connection connect() throws SQLException {
-        return DriverManager.getConnection(url);
+
+        Connection connection = DriverManager.getConnection(url);
+
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("PRAGMA foreign_keys = ON");
+        }
+
+        return connection;
     }
 
     public void initializeDatabase() throws SQLException, IOException {
 
         try (Connection connection = connect();
-             InputStream input = getClass().getClassLoader()
-                     .getResourceAsStream("database/schema.sql")) {
+                InputStream input = getClass().getClassLoader()
+                        .getResourceAsStream("database/schema.sql")) {
 
             if (input == null) {
                 throw new IOException("Database schema file not found!");
