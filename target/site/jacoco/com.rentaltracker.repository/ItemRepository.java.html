@@ -150,8 +150,12 @@ public class ItemRepository {
 <span class="fc" id="L150">            statement.setString(1, status.name());</span>
 <span class="fc" id="L151">            statement.setInt(2, itemId);</span>
 
-<span class="fc" id="L153">            statement.executeUpdate();</span>
+<span class="fc" id="L153">            int rowsUpdated = statement.executeUpdate();</span>
+
+<span class="fc bfc" id="L155" title="All 2 branches covered.">            if (rowsUpdated == 0) {</span>
+<span class="fc" id="L156">                throw new SQLException(&quot;Item not found with ID: &quot; + itemId);</span>
+            }
         }
-<span class="fc" id="L155">    }</span>
+<span class="fc" id="L159">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

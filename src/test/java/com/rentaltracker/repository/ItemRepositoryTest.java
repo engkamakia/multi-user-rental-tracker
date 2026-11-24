@@ -175,4 +175,10 @@ class ItemRepositoryTest {
 
         assertEquals(ItemStatus.RENTED, updatedItem.getStatus());
     }
+
+    @Test
+    void shouldThrowExceptionWhenUpdatingNonExistentItem() {
+
+        assertThrows(SQLException.class, () -> itemRepository.updateStatus(999, ItemStatus.RENTED));
+    }
 }
