@@ -177,13 +177,14 @@ public class RentalRepository {
     public List<Rental> findAllActiveByOwnerId(int ownerId) throws SQLException {
 
         String sql = """
-                SELECT rentals.*
-                FROM rentals
-                JOIN listed_items
-                    ON rentals.item_id = listed_items.item_id
-                WHERE listed_items.owner_id = ?
+                            SELECT rentals.*
+                            FROM rentals
+                            JOIN listed_items
+                                ON rentals.item_id = listed_items.item_id
+                           WHERE listed_items.owner_id = ?
                 AND rentals.status = 'ACTIVE'
-                """;
+                ORDER BY rentals.due_date ASC
+                            """;
 
         List<Rental> rentals = new ArrayList<>();
 

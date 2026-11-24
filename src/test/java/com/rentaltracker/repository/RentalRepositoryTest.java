@@ -266,7 +266,52 @@ class RentalRepositoryTest {
     }
 
     @Test
-void shouldFindAllActiveRentalsByOwnerId() throws SQLException {
+    void shouldFindAllActiveRentalsByOwnerId() throws SQLException {
+
+        UserRepository userRepository = new UserRepository(databaseConnection);
+        ItemRepository itemRepository = new ItemRepository(databaseConnection);
+
+        User owner = new User(0, "George", LocalDateTime.now());
+        userRepository.save(owner);
+        owner = userRepository.findByUsername("George");
+
+        User renter = new User(0, "Peter", LocalDateTime.now());
+        userRepository.save(renter);
+        renter = userRepository.findByUsername("Peter");
+
+        Item bicycle = new Item(
+                0, owner.getId(), "Bicycle", "Mountain bicycle",
+                500, ItemStatus.AVAILABLE, LocalDateTime.now());
+
+        int bicycleId = itemRepository.save(bicycle);
+
+        LocalDateTime startTime = LocalDateTime.now();
+
+        Rental rental = new Rental(
+                0, bicycleId, renter.getId(),
+                startTime, startTime.plusDays(3),
+                null, RentalStatus.ACTIVE);
+
+        rentalRepository.save(rental);
+
+        List<Rental> rentals = rentalRepository.findAllActiveByOwnerId(owner.getId());
+
+        assertEquals(1, rentals.size());
+        assertEquals(bicycleId, rentals.get(0).getItemId());
+        assertEquals(renter.getId(), rentals.get(0).getRenterId());
+        assertEquals(RentalStatus.ACTIVE, rentals.get(0).getStatus());
+
+        User anotherOwner = new User(0, "James", LocalDateTime.now());
+        userRepository.save(anotherOwner);
+        anotherOwner = userRepository.findByUsername("James");
+
+        List<Rental> otherRentals = rentalRepository.findAllActiveByOwnerId(anotherOwner.getId());
+
+        assertTrue(otherRentals.isEmpty());
+    }
+
+    @Test
+void shouldSortActiveRentalsByDueDate() throws SQLException {
 
     UserRepository userRepository = new UserRepository(databaseConnection);
     ItemRepository itemRepository = new ItemRepository(databaseConnection);
@@ -284,25 +329,36 @@ void shouldFindAllActiveRentalsByOwnerId() throws SQLException {
             500, ItemStatus.AVAILABLE, LocalDateTime.now()
     );
 
-    int bicycleId = itemRepository.save(bicycle);
-
-    LocalDateTime startTime = LocalDateTime.now();
-
-    Rental rental = new Rental(
-            0, bicycleId, renter.getId(),
-            startTime, startTime.plusDays(3),
-            null, RentalStatus.ACTIVE
+    Item camera = new Item(
+            0, owner.getId(), "Camera", "Digital camera",
+            300, ItemStatus.AVAILABLE, LocalDateTime.now()
     );
 
-    rentalRepository.save(rental);
+    int bicycleId = itemRepository.save(bicycle);
+    int cameraId = itemRepository.save(camera);
+
+    LocalDateTime now = LocalDateTime.now();
+
+    Rental bicycleRental = new Rental(
+            0, bicycleId, renter.getId(),
+            now, now.plusDays(5), null, RentalStatus.ACTIVE
+    );
+
+    Rental cameraRental = new Rental(
+            0, cameraId, renter.getId(),
+            now, now.plusDays(2), null, RentalStatus.ACTIVE
+    );
+
+    rentalRepository.save(bicycleRental);
+    rentalRepository.save(cameraRental);
 
     List<Rental> rentals =
             rentalRepository.findAllActiveByOwnerId(owner.getId());
 
-    assertEquals(1, rentals.size());
-    assertEquals(bicycleId, rentals.get(0).getItemId());
-    assertEquals(renter.getId(), rentals.get(0).getRenterId());
-    assertEquals(RentalStatus.ACTIVE, rentals.get(0).getStatus());
+    assertEquals(2, rentals.size());
+
+    assertEquals(cameraId, rentals.get(0).getItemId());
+    assertEquals(bicycleId, rentals.get(1).getItemId());
 }
 
 }
