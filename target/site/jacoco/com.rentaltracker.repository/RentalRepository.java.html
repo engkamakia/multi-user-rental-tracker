@@ -12,144 +12,147 @@ import com.rentaltracker.domain.RentalStatus;
 import java.sql.ResultSet;
 import java.time.LocalDateTime;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class RentalRepository {
 
     private final DatabaseConnection databaseConnection;
 
-<span class="fc" id="L19">    public RentalRepository(DatabaseConnection databaseConnection) {</span>
-<span class="fc" id="L20">        this.databaseConnection = databaseConnection;</span>
-<span class="fc" id="L21">    }</span>
+<span class="fc" id="L22">    public RentalRepository(DatabaseConnection databaseConnection) {</span>
+<span class="fc" id="L23">        this.databaseConnection = databaseConnection;</span>
+<span class="fc" id="L24">    }</span>
 
     public int save(Rental rental) throws SQLException {
 
-<span class="fc" id="L25">        String sql = &quot;&quot;&quot;</span>
+<span class="fc" id="L28">        String sql = &quot;&quot;&quot;</span>
                 INSERT INTO rentals
                 (item_id, renter_id, start_time, due_date, status)
                 VALUES (?, ?, ?, ?, ?)
                 &quot;&quot;&quot;;
 
-<span class="fc" id="L31">        try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L32">                PreparedStatement statement = connection.prepareStatement(</span>
-<span class="fc" id="L33">                        sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {</span>
+<span class="fc" id="L34">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L35">                PreparedStatement statement = connection.prepareStatement(</span>
+<span class="fc" id="L36">                        sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {</span>
 
-<span class="fc" id="L35">            statement.setInt(1, rental.getItemId());</span>
-<span class="fc" id="L36">            statement.setInt(2, rental.getRenterId());</span>
-<span class="fc" id="L37">            statement.setString(3, rental.getStartTime().toString());</span>
-<span class="fc" id="L38">            statement.setString(4, rental.getDueDate().toString());</span>
-<span class="fc" id="L39">            statement.setString(5, rental.getStatus().name());</span>
+<span class="fc" id="L38">            statement.setInt(1, rental.getItemId());</span>
+<span class="fc" id="L39">            statement.setInt(2, rental.getRenterId());</span>
+<span class="fc" id="L40">            statement.setString(3, rental.getStartTime().toString());</span>
+<span class="fc" id="L41">            statement.setString(4, rental.getDueDate().toString());</span>
+<span class="fc" id="L42">            statement.setString(5, rental.getStatus().name());</span>
 
-<span class="fc" id="L41">            statement.executeUpdate();</span>
+<span class="fc" id="L44">            statement.executeUpdate();</span>
 
-<span class="fc" id="L43">            try (java.sql.ResultSet resultSet = statement.getGeneratedKeys()) {</span>
+<span class="fc" id="L46">            try (java.sql.ResultSet resultSet = statement.getGeneratedKeys()) {</span>
 
-<span class="pc bpc" id="L45" title="1 of 2 branches missed.">                if (resultSet.next()) {</span>
-<span class="fc" id="L46">                    return resultSet.getInt(1);</span>
+<span class="pc bpc" id="L48" title="1 of 2 branches missed.">                if (resultSet.next()) {</span>
+<span class="fc" id="L49">                    return resultSet.getInt(1);</span>
                 }
             }
-<span class="pc bpc" id="L49" title="1 of 2 branches missed.">        }</span>
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">        }</span>
 
-<span class="nc" id="L51">        throw new SQLException(&quot;Failed to save rental: no ID was generated.&quot;);</span>
+<span class="nc" id="L54">        throw new SQLException(&quot;Failed to save rental: no ID was generated.&quot;);</span>
     }
 
     public Rental findById(int id) throws SQLException {
 
-<span class="fc" id="L56">        String sql = &quot;SELECT * FROM rentals WHERE rental_id = ?&quot;;</span>
+<span class="fc" id="L59">        String sql = &quot;SELECT * FROM rentals WHERE rental_id = ?&quot;;</span>
 
-<span class="fc" id="L58">        try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L59">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L61">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L62">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="fc" id="L61">            statement.setInt(1, id);</span>
+<span class="fc" id="L64">            statement.setInt(1, id);</span>
 
-<span class="fc" id="L63">            try (ResultSet resultSet = statement.executeQuery()) {</span>
+<span class="fc" id="L66">            try (ResultSet resultSet = statement.executeQuery()) {</span>
 
-<span class="fc bfc" id="L65" title="All 2 branches covered.">                if (resultSet.next()) {</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">                if (resultSet.next()) {</span>
 
-<span class="fc" id="L67">                    int rentalId = resultSet.getInt(&quot;rental_id&quot;);</span>
-<span class="fc" id="L68">                    int itemId = resultSet.getInt(&quot;item_id&quot;);</span>
-<span class="fc" id="L69">                    int renterId = resultSet.getInt(&quot;renter_id&quot;);</span>
+<span class="fc" id="L70">                    int rentalId = resultSet.getInt(&quot;rental_id&quot;);</span>
+<span class="fc" id="L71">                    int itemId = resultSet.getInt(&quot;item_id&quot;);</span>
+<span class="fc" id="L72">                    int renterId = resultSet.getInt(&quot;renter_id&quot;);</span>
 
-<span class="fc" id="L71">                    LocalDateTime startTime = LocalDateTime.parse(</span>
-<span class="fc" id="L72">                            resultSet.getString(&quot;start_time&quot;));</span>
+<span class="fc" id="L74">                    LocalDateTime startTime = LocalDateTime.parse(</span>
+<span class="fc" id="L75">                            resultSet.getString(&quot;start_time&quot;));</span>
 
-<span class="fc" id="L74">                    LocalDateTime dueDate = LocalDateTime.parse(</span>
-<span class="fc" id="L75">                            resultSet.getString(&quot;due_date&quot;));</span>
+<span class="fc" id="L77">                    LocalDateTime dueDate = LocalDateTime.parse(</span>
+<span class="fc" id="L78">                            resultSet.getString(&quot;due_date&quot;));</span>
 
-<span class="fc" id="L77">                    String returnedAtText = resultSet.getString(&quot;returned_at&quot;);</span>
+<span class="fc" id="L80">                    String returnedAtText = resultSet.getString(&quot;returned_at&quot;);</span>
 
-<span class="fc bfc" id="L79" title="All 2 branches covered.">                    LocalDateTime returnedAt = returnedAtText == null</span>
-<span class="fc" id="L80">                            ? null</span>
-<span class="fc" id="L81">                            : LocalDateTime.parse(returnedAtText);</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">                    LocalDateTime returnedAt = returnedAtText == null</span>
+<span class="fc" id="L83">                            ? null</span>
+<span class="fc" id="L84">                            : LocalDateTime.parse(returnedAtText);</span>
 
-<span class="fc" id="L83">                    RentalStatus status = RentalStatus.valueOf(</span>
-<span class="fc" id="L84">                            resultSet.getString(&quot;status&quot;));</span>
+<span class="fc" id="L86">                    RentalStatus status = RentalStatus.valueOf(</span>
+<span class="fc" id="L87">                            resultSet.getString(&quot;status&quot;));</span>
 
-<span class="fc" id="L86">                    return new Rental(</span>
-<span class="fc" id="L87">                            rentalId,</span>
-<span class="fc" id="L88">                            itemId,</span>
-<span class="fc" id="L89">                            renterId,</span>
-<span class="fc" id="L90">                            startTime,</span>
-<span class="fc" id="L91">                            dueDate,</span>
-<span class="fc" id="L92">                            returnedAt,</span>
-<span class="fc" id="L93">                            status);</span>
+<span class="fc" id="L89">                    return new Rental(</span>
+<span class="fc" id="L90">                            rentalId,</span>
+<span class="fc" id="L91">                            itemId,</span>
+<span class="fc" id="L92">                            renterId,</span>
+<span class="fc" id="L93">                            startTime,</span>
+<span class="fc" id="L94">                            dueDate,</span>
+<span class="fc" id="L95">                            returnedAt,</span>
+<span class="fc" id="L96">                            status);</span>
                 }
             }
-<span class="pc bpc" id="L96" title="1 of 2 branches missed.">        }</span>
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">        }</span>
 
-<span class="fc" id="L98">        return null;</span>
+<span class="fc" id="L101">        return null;</span>
     }
 
     public Rental findActiveByItemId(int itemId) throws SQLException {
 
-<span class="fc" id="L103">        String sql = &quot;&quot;&quot;</span>
+<span class="fc" id="L106">        String sql = &quot;&quot;&quot;</span>
                 SELECT * FROM rentals
                 WHERE item_id = ? AND status = 'ACTIVE'
                 &quot;&quot;&quot;;
 
-<span class="fc" id="L108">        try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L109">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L111">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L112">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="fc" id="L111">            statement.setInt(1, itemId);</span>
+<span class="fc" id="L114">            statement.setInt(1, itemId);</span>
 
-<span class="fc" id="L113">            try (ResultSet resultSet = statement.executeQuery()) {</span>
+<span class="fc" id="L116">            try (ResultSet resultSet = statement.executeQuery()) {</span>
 
-<span class="fc bfc" id="L115" title="All 2 branches covered.">                if (resultSet.next()) {</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">                if (resultSet.next()) {</span>
 
-<span class="fc" id="L117">                    int rentalId = resultSet.getInt(&quot;rental_id&quot;);</span>
-<span class="fc" id="L118">                    int renterId = resultSet.getInt(&quot;renter_id&quot;);</span>
+<span class="fc" id="L120">                    int rentalId = resultSet.getInt(&quot;rental_id&quot;);</span>
+<span class="fc" id="L121">                    int renterId = resultSet.getInt(&quot;renter_id&quot;);</span>
 
-<span class="fc" id="L120">                    LocalDateTime startTime = LocalDateTime.parse(</span>
-<span class="fc" id="L121">                            resultSet.getString(&quot;start_time&quot;));</span>
+<span class="fc" id="L123">                    LocalDateTime startTime = LocalDateTime.parse(</span>
+<span class="fc" id="L124">                            resultSet.getString(&quot;start_time&quot;));</span>
 
-<span class="fc" id="L123">                    LocalDateTime dueDate = LocalDateTime.parse(</span>
-<span class="fc" id="L124">                            resultSet.getString(&quot;due_date&quot;));</span>
+<span class="fc" id="L126">                    LocalDateTime dueDate = LocalDateTime.parse(</span>
+<span class="fc" id="L127">                            resultSet.getString(&quot;due_date&quot;));</span>
 
-<span class="fc" id="L126">                    String returnedAtText = resultSet.getString(&quot;returned_at&quot;);</span>
+<span class="fc" id="L129">                    String returnedAtText = resultSet.getString(&quot;returned_at&quot;);</span>
 
-<span class="pc bpc" id="L128" title="1 of 2 branches missed.">                    LocalDateTime returnedAt = returnedAtText == null</span>
-<span class="fc" id="L129">                            ? null</span>
-<span class="nc" id="L130">                            : LocalDateTime.parse(returnedAtText);</span>
+<span class="pc bpc" id="L131" title="1 of 2 branches missed.">                    LocalDateTime returnedAt = returnedAtText == null</span>
+<span class="fc" id="L132">                            ? null</span>
+<span class="nc" id="L133">                            : LocalDateTime.parse(returnedAtText);</span>
 
-<span class="fc" id="L132">                    RentalStatus status = RentalStatus.valueOf(</span>
-<span class="fc" id="L133">                            resultSet.getString(&quot;status&quot;));</span>
+<span class="fc" id="L135">                    RentalStatus status = RentalStatus.valueOf(</span>
+<span class="fc" id="L136">                            resultSet.getString(&quot;status&quot;));</span>
 
-<span class="fc" id="L135">                    return new Rental(</span>
-<span class="fc" id="L136">                            rentalId,</span>
-<span class="fc" id="L137">                            itemId,</span>
-<span class="fc" id="L138">                            renterId,</span>
-<span class="fc" id="L139">                            startTime,</span>
-<span class="fc" id="L140">                            dueDate,</span>
-<span class="fc" id="L141">                            returnedAt,</span>
-<span class="fc" id="L142">                            status);</span>
+<span class="fc" id="L138">                    return new Rental(</span>
+<span class="fc" id="L139">                            rentalId,</span>
+<span class="fc" id="L140">                            itemId,</span>
+<span class="fc" id="L141">                            renterId,</span>
+<span class="fc" id="L142">                            startTime,</span>
+<span class="fc" id="L143">                            dueDate,</span>
+<span class="fc" id="L144">                            returnedAt,</span>
+<span class="fc" id="L145">                            status);</span>
                 }
             }
-<span class="pc bpc" id="L145" title="1 of 2 branches missed.">        }</span>
+<span class="pc bpc" id="L148" title="1 of 2 branches missed.">        }</span>
 
-<span class="fc" id="L147">        return null;</span>
+<span class="fc" id="L150">        return null;</span>
     }
 
     public void closeRental(int rentalId) throws SQLException {
 
-<span class="fc" id="L152">        String sql = &quot;&quot;&quot;</span>
+<span class="fc" id="L155">        String sql = &quot;&quot;&quot;</span>
                 UPDATE rentals
                 SET status = 'CLOSED',
                     returned_at = ?
@@ -157,18 +160,71 @@ public class RentalRepository {
                 AND status = 'ACTIVE'
                 &quot;&quot;&quot;;
 
-<span class="fc" id="L160">        try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L161">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L163">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L164">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="fc" id="L163">            statement.setString(1, LocalDateTime.now().toString());</span>
-<span class="fc" id="L164">            statement.setInt(2, rentalId);</span>
+<span class="fc" id="L166">            statement.setString(1, LocalDateTime.now().toString());</span>
+<span class="fc" id="L167">            statement.setInt(2, rentalId);</span>
 
-<span class="fc" id="L166">            int rowsUpdated = statement.executeUpdate();</span>
+<span class="fc" id="L169">            int rowsUpdated = statement.executeUpdate();</span>
 
-<span class="fc bfc" id="L168" title="All 2 branches covered.">            if (rowsUpdated == 0) {</span>
-<span class="fc" id="L169">                throw new SQLException(&quot;Active rental not found with ID: &quot; + rentalId);</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">            if (rowsUpdated == 0) {</span>
+<span class="fc" id="L172">                throw new SQLException(&quot;Active rental not found with ID: &quot; + rentalId);</span>
             }
         }
-<span class="fc" id="L172">    }</span>
+<span class="fc" id="L175">    }</span>
+
+    public List&lt;Rental&gt; findAllActiveByOwnerId(int ownerId) throws SQLException {
+
+<span class="fc" id="L179">        String sql = &quot;&quot;&quot;</span>
+                SELECT rentals.*
+                FROM rentals
+                JOIN listed_items
+                    ON rentals.item_id = listed_items.item_id
+                WHERE listed_items.owner_id = ?
+                AND rentals.status = 'ACTIVE'
+                &quot;&quot;&quot;;
+
+<span class="fc" id="L188">        List&lt;Rental&gt; rentals = new ArrayList&lt;&gt;();</span>
+
+<span class="fc" id="L190">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L191">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+
+<span class="fc" id="L193">            statement.setInt(1, ownerId);</span>
+
+<span class="fc" id="L195">            try (ResultSet resultSet = statement.executeQuery()) {</span>
+
+<span class="fc bfc" id="L197" title="All 2 branches covered.">                while (resultSet.next()) {</span>
+
+<span class="fc" id="L199">                    int id = resultSet.getInt(&quot;rental_id&quot;);</span>
+<span class="fc" id="L200">                    int itemId = resultSet.getInt(&quot;item_id&quot;);</span>
+<span class="fc" id="L201">                    int renterId = resultSet.getInt(&quot;renter_id&quot;);</span>
+
+<span class="fc" id="L203">                    String startTimeText = resultSet.getString(&quot;start_time&quot;);</span>
+<span class="fc" id="L204">                    LocalDateTime startTime = LocalDateTime.parse(startTimeText);</span>
+
+<span class="fc" id="L206">                    String dueDateText = resultSet.getString(&quot;due_date&quot;);</span>
+<span class="fc" id="L207">                    LocalDateTime dueDate = LocalDateTime.parse(dueDateText);</span>
+
+<span class="fc" id="L209">                    String returnedAtText = resultSet.getString(&quot;returned_at&quot;);</span>
+
+<span class="pc bpc" id="L211" title="1 of 2 branches missed.">                    LocalDateTime returnedAt = returnedAtText == null</span>
+<span class="fc" id="L212">                            ? null</span>
+<span class="nc" id="L213">                            : LocalDateTime.parse(returnedAtText);</span>
+
+<span class="fc" id="L215">                    RentalStatus status = RentalStatus.valueOf(</span>
+<span class="fc" id="L216">                            resultSet.getString(&quot;status&quot;));</span>
+
+<span class="fc" id="L218">                    Rental rental = new Rental(</span>
+<span class="fc" id="L219">                            id, itemId, renterId,</span>
+<span class="fc" id="L220">                            startTime, dueDate, returnedAt, status);</span>
+
+<span class="fc" id="L222">                    rentals.add(rental);</span>
+                }
+            }
+        }
+
+<span class="fc" id="L227">        return rentals;</span>
+    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

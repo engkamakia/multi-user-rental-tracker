@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -263,5 +264,45 @@ class RentalRepositoryTest {
             rentalRepository.closeRental(999);
         });
     }
+
+    @Test
+void shouldFindAllActiveRentalsByOwnerId() throws SQLException {
+
+    UserRepository userRepository = new UserRepository(databaseConnection);
+    ItemRepository itemRepository = new ItemRepository(databaseConnection);
+
+    User owner = new User(0, "George", LocalDateTime.now());
+    userRepository.save(owner);
+    owner = userRepository.findByUsername("George");
+
+    User renter = new User(0, "Peter", LocalDateTime.now());
+    userRepository.save(renter);
+    renter = userRepository.findByUsername("Peter");
+
+    Item bicycle = new Item(
+            0, owner.getId(), "Bicycle", "Mountain bicycle",
+            500, ItemStatus.AVAILABLE, LocalDateTime.now()
+    );
+
+    int bicycleId = itemRepository.save(bicycle);
+
+    LocalDateTime startTime = LocalDateTime.now();
+
+    Rental rental = new Rental(
+            0, bicycleId, renter.getId(),
+            startTime, startTime.plusDays(3),
+            null, RentalStatus.ACTIVE
+    );
+
+    rentalRepository.save(rental);
+
+    List<Rental> rentals =
+            rentalRepository.findAllActiveByOwnerId(owner.getId());
+
+    assertEquals(1, rentals.size());
+    assertEquals(bicycleId, rentals.get(0).getItemId());
+    assertEquals(renter.getId(), rentals.get(0).getRenterId());
+    assertEquals(RentalStatus.ACTIVE, rentals.get(0).getStatus());
+}
 
 }
