@@ -144,5 +144,50 @@ class RentalRepositoryTest {
         assertNull(foundRental);
     }
 
-    
+    @Test
+    void shouldFindActiveRentalByItemId() throws SQLException {
+
+        UserRepository userRepository = new UserRepository(databaseConnection);
+
+        ItemRepository itemRepository = new ItemRepository(databaseConnection);
+
+        userRepository.save(new User(0, "George", null));
+        userRepository.save(new User(0, "Peter", null));
+
+        User owner = userRepository.findByUsername("George");
+        User renter = userRepository.findByUsername("Peter");
+
+        Item item = new Item(
+                0,
+                owner.getId(),
+                "Bicycle",
+                "Mountain bike",
+                500.0,
+                ItemStatus.AVAILABLE,
+                LocalDateTime.now());
+
+        int itemId = itemRepository.save(item);
+
+        LocalDateTime startTime = LocalDateTime.now();
+        LocalDateTime dueDate = startTime.plusDays(3);
+
+        Rental rental = new Rental(
+                0,
+                itemId,
+                renter.getId(),
+                startTime,
+                dueDate,
+                null,
+                RentalStatus.ACTIVE);
+
+        rentalRepository.save(rental);
+
+        Rental activeRental = rentalRepository.findActiveByItemId(itemId);
+
+        assertNotNull(activeRental);
+        assertEquals(itemId, activeRental.getItemId());
+        assertEquals(renter.getId(), activeRental.getRenterId());
+        assertEquals(RentalStatus.ACTIVE, activeRental.getStatus());
+    }
+
 }
