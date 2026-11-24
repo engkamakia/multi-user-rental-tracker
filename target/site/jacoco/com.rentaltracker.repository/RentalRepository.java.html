@@ -12,39 +12,39 @@ public class RentalRepository {
 
     private final DatabaseConnection databaseConnection;
 
-<span class="nc" id="L15">    public RentalRepository(DatabaseConnection databaseConnection) {</span>
-<span class="nc" id="L16">        this.databaseConnection = databaseConnection;</span>
-<span class="nc" id="L17">    }</span>
+<span class="fc" id="L15">    public RentalRepository(DatabaseConnection databaseConnection) {</span>
+<span class="fc" id="L16">        this.databaseConnection = databaseConnection;</span>
+<span class="fc" id="L17">    }</span>
 
     public int save(Rental rental) throws SQLException {
 
-    String sql = &quot;&quot;&quot;
+<span class="fc" id="L21">    String sql = &quot;&quot;&quot;</span>
             INSERT INTO rentals
             (item_id, renter_id, start_time, due_date, status)
             VALUES (?, ?, ?, ?, ?)
             &quot;&quot;&quot;;
 
-    try (Connection connection = databaseConnection.connect();
-            PreparedStatement statement = connection.prepareStatement(
-                    sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+<span class="fc" id="L27">    try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L28">            PreparedStatement statement = connection.prepareStatement(</span>
+<span class="fc" id="L29">                    sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {</span>
 
-<span class="nc" id="L31">        statement.setInt(1, rental.getItemId());</span>
-        statement.setInt(2, rental.getRenterId());
-        statement.setString(3, rental.getStartTime().toString());
-        statement.setString(4, rental.getDueDate().toString());
-        statement.setString(5, rental.getStatus().name());
+<span class="fc" id="L31">        statement.setInt(1, rental.getItemId());</span>
+<span class="fc" id="L32">        statement.setInt(2, rental.getRenterId());</span>
+<span class="fc" id="L33">        statement.setString(3, rental.getStartTime().toString());</span>
+<span class="fc" id="L34">        statement.setString(4, rental.getDueDate().toString());</span>
+<span class="fc" id="L35">        statement.setString(5, rental.getStatus().name());</span>
 
-        statement.executeUpdate();
+<span class="fc" id="L37">        statement.executeUpdate();</span>
 
-        try (java.sql.ResultSet resultSet = statement.getGeneratedKeys()) {
+<span class="fc" id="L39">        try (java.sql.ResultSet resultSet = statement.getGeneratedKeys()) {</span>
 
-            if (resultSet.next()) {
-                return resultSet.getInt(1);
+<span class="pc bpc" id="L41" title="1 of 2 branches missed.">            if (resultSet.next()) {</span>
+<span class="fc" id="L42">                return resultSet.getInt(1);</span>
             }
         }
-    }
+<span class="pc bpc" id="L45" title="1 of 2 branches missed.">    }</span>
 
-    throw new SQLException(&quot;Failed to save rental: no ID was generated.&quot;);
+<span class="nc" id="L47">    throw new SQLException(&quot;Failed to save rental: no ID was generated.&quot;);</span>
 }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

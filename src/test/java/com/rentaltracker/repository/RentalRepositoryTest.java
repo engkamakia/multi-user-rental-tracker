@@ -1,12 +1,21 @@
 package com.rentaltracker.repository;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.rentaltracker.domain.Item;
+import com.rentaltracker.domain.ItemStatus;
+import com.rentaltracker.domain.Rental;
+import com.rentaltracker.domain.RentalStatus;
+import com.rentaltracker.domain.User;
 import com.rentaltracker.infrastructure.DatabaseConnection;
 
 class RentalRepositoryTest {
@@ -22,11 +31,57 @@ class RentalRepositoryTest {
 
         String databasePath = tempDir.resolve("test.db").toString();
 
-        databaseConnection =
-                new DatabaseConnection("jdbc:sqlite:" + databasePath);
+        databaseConnection = new DatabaseConnection("jdbc:sqlite:" + databasePath);
 
         databaseConnection.initializeDatabase();
 
         rentalRepository = new RentalRepository(databaseConnection);
+    }
+
+    @Test
+    void shouldSaveRental() throws SQLException {
+
+        UserRepository userRepository = new UserRepository(databaseConnection);
+
+        ItemRepository itemRepository = new ItemRepository(databaseConnection);
+
+        // Create the owner
+        userRepository.save(new User(0, "George", null));
+
+        User owner = userRepository.findByUsername("George");
+
+        // Create the renter
+        userRepository.save(new User(0, "Peter", null));
+
+        User renter = userRepository.findByUsername("Peter");
+
+        // Create the item
+        Item item = new Item(
+                0,
+                owner.getId(),
+                "Bicycle",
+                "Mountain bike",
+                500.0,
+                ItemStatus.AVAILABLE,
+                LocalDateTime.now());
+
+        int itemId = itemRepository.save(item);
+
+        // Create the rental
+        LocalDateTime startTime = LocalDateTime.now();
+        LocalDateTime dueDate = startTime.plusDays(3);
+
+        Rental rental = new Rental(
+                0,
+                itemId,
+                renter.getId(),
+                startTime,
+                dueDate,
+                null,
+                RentalStatus.ACTIVE);
+
+        int rentalId = rentalRepository.save(rental);
+
+        assertTrue(rentalId > 0);
     }
 }

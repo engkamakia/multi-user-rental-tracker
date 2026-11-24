@@ -8,6 +8,10 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
+import com.rentaltracker.domain.RentalStatus;
+import java.sql.ResultSet;
+import java.time.LocalDateTime;
+
 public class RentalRepository {
 
     private final DatabaseConnection databaseConnection;
@@ -18,32 +22,79 @@ public class RentalRepository {
 
     public int save(Rental rental) throws SQLException {
 
-    String sql = """
-            INSERT INTO rentals
-            (item_id, renter_id, start_time, due_date, status)
-            VALUES (?, ?, ?, ?, ?)
-            """;
+        String sql = """
+                INSERT INTO rentals
+                (item_id, renter_id, start_time, due_date, status)
+                VALUES (?, ?, ?, ?, ?)
+                """;
 
-    try (Connection connection = databaseConnection.connect();
-            PreparedStatement statement = connection.prepareStatement(
-                    sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+        try (Connection connection = databaseConnection.connect();
+                PreparedStatement statement = connection.prepareStatement(
+                        sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
 
-        statement.setInt(1, rental.getItemId());
-        statement.setInt(2, rental.getRenterId());
-        statement.setString(3, rental.getStartTime().toString());
-        statement.setString(4, rental.getDueDate().toString());
-        statement.setString(5, rental.getStatus().name());
+            statement.setInt(1, rental.getItemId());
+            statement.setInt(2, rental.getRenterId());
+            statement.setString(3, rental.getStartTime().toString());
+            statement.setString(4, rental.getDueDate().toString());
+            statement.setString(5, rental.getStatus().name());
 
-        statement.executeUpdate();
+            statement.executeUpdate();
 
-        try (java.sql.ResultSet resultSet = statement.getGeneratedKeys()) {
+            try (java.sql.ResultSet resultSet = statement.getGeneratedKeys()) {
 
-            if (resultSet.next()) {
-                return resultSet.getInt(1);
+                if (resultSet.next()) {
+                    return resultSet.getInt(1);
+                }
             }
         }
+
+        throw new SQLException("Failed to save rental: no ID was generated.");
     }
 
-    throw new SQLException("Failed to save rental: no ID was generated.");
-}
+    public Rental findById(int id) throws SQLException {
+
+        String sql = "SELECT * FROM rentals WHERE rental_id = ?";
+
+        try (Connection connection = databaseConnection.connect();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, id);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                if (resultSet.next()) {
+
+                    int rentalId = resultSet.getInt("rental_id");
+                    int itemId = resultSet.getInt("item_id");
+                    int renterId = resultSet.getInt("renter_id");
+
+                    LocalDateTime startTime = LocalDateTime.parse(
+                            resultSet.getString("start_time"));
+
+                    LocalDateTime dueDate = LocalDateTime.parse(
+                            resultSet.getString("due_date"));
+
+                    String returnedAtText = resultSet.getString("returned_at");
+
+                    LocalDateTime returnedAt = returnedAtText == null
+                            ? null
+                            : LocalDateTime.parse(returnedAtText);
+
+                    RentalStatus status = RentalStatus.valueOf(
+                            resultSet.getString("status"));
+
+                    return new Rental(
+                            rentalId,
+                            itemId,
+                            renterId,
+                            startTime,
+                            dueDate,
+                            returnedAt,
+                            status);
+                }
+            }
+        }
+
+        return null;
+    }
 }
