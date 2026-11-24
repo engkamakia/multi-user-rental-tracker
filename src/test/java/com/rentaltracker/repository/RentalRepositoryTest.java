@@ -3,6 +3,7 @@ package com.rentaltracker.repository;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -215,6 +216,52 @@ class RentalRepositoryTest {
         Rental activeRental = rentalRepository.findActiveByItemId(itemId);
 
         assertNull(activeRental);
+    }
+
+    @Test
+    void shouldCloseActiveRental() throws SQLException {
+
+        UserRepository userRepository = new UserRepository(databaseConnection);
+        ItemRepository itemRepository = new ItemRepository(databaseConnection);
+
+        User owner = new User(0, "George", LocalDateTime.now());
+        userRepository.save(owner);
+        owner = userRepository.findByUsername("George");
+
+        User renter = new User(0, "Peter", LocalDateTime.now());
+        userRepository.save(renter);
+        renter = userRepository.findByUsername("Peter");
+
+        Item item = new Item(
+                0, owner.getId(), "Bicycle", "Mountain bicycle",
+                500, ItemStatus.AVAILABLE, LocalDateTime.now());
+
+        int itemId = itemRepository.save(item);
+
+        LocalDateTime startTime = LocalDateTime.now();
+
+        Rental rental = new Rental(
+                0, itemId, renter.getId(),
+                startTime, startTime.plusDays(3),
+                null, RentalStatus.ACTIVE);
+
+        int rentalId = rentalRepository.save(rental);
+
+        rentalRepository.closeRental(rentalId);
+
+        Rental closedRental = rentalRepository.findById(rentalId);
+
+        assertNotNull(closedRental);
+        assertEquals(RentalStatus.CLOSED, closedRental.getStatus());
+        assertNotNull(closedRental.getReturnedAt());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenClosingNonExistentRental() {
+
+        assertThrows(SQLException.class, () -> {
+            rentalRepository.closeRental(999);
+        });
     }
 
 }
