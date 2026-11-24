@@ -148,4 +148,31 @@ class ItemRepositoryTest {
         assertEquals(1, georgeItems.size());
         assertEquals("Bicycle", georgeItems.get(0).getName());
     }
+
+    @Test
+    void shouldUpdateItemStatus() throws SQLException {
+
+        UserRepository userRepository = new UserRepository(databaseConnection);
+
+        userRepository.save(new User(0, "George", null));
+
+        User owner = userRepository.findByUsername("George");
+
+        Item item = new Item(
+                0,
+                owner.getId(),
+                "Bicycle",
+                "Mountain bike",
+                500.0,
+                ItemStatus.AVAILABLE,
+                LocalDateTime.now());
+
+        int itemId = itemRepository.save(item);
+
+        itemRepository.updateStatus(itemId, ItemStatus.RENTED);
+
+        Item updatedItem = itemRepository.findById(itemId);
+
+        assertEquals(ItemStatus.RENTED, updatedItem.getStatus());
+    }
 }
