@@ -17,6 +17,9 @@ import com.rentaltracker.domain.ItemStatus;
 import com.rentaltracker.domain.User;
 
 import java.time.LocalDateTime;
+import java.util.List;
+
+
 
 class ItemRepositoryTest {
 
@@ -90,5 +93,33 @@ class ItemRepositoryTest {
                 LocalDateTime.now());
 
         assertThrows(SQLException.class, () -> itemRepository.save(item));
+    }
+
+    @Test
+    void shouldFindAllItemsByOwnerId() throws SQLException {
+
+        UserRepository userRepository = new UserRepository(databaseConnection);
+
+        User owner = new User(0, "George", null);
+        userRepository.save(owner);
+
+        User savedOwner = userRepository.findByUsername("George");
+
+        Item firstItem = new Item(
+                0, savedOwner.getId(), "Bicycle", "Mountain bike",
+                500.0, ItemStatus.AVAILABLE, LocalDateTime.now());
+
+        Item secondItem = new Item(
+                0, savedOwner.getId(), "Camera", "Digital camera",
+                800.0, ItemStatus.AVAILABLE, LocalDateTime.now());
+
+        itemRepository.save(firstItem);
+        itemRepository.save(secondItem);
+
+        List<Item> items = itemRepository.findAllByOwnerId(savedOwner.getId());
+
+        assertEquals(2, items.size());
+        assertEquals("Bicycle", items.get(0).getName());
+        assertEquals("Camera", items.get(1).getName());
     }
 }
