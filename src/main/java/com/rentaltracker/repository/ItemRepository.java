@@ -150,7 +150,11 @@ public class ItemRepository {
             statement.setString(1, status.name());
             statement.setInt(2, itemId);
 
-            statement.executeUpdate();
+            int rowsUpdated = statement.executeUpdate();
+
+            if (rowsUpdated == 0) {
+                throw new SQLException("Item not found with ID: " + itemId);
+            }
         }
     }
 }
