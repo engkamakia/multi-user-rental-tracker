@@ -1,19 +1,16 @@
 package com.rentaltracker.repository;
 
-import com.rentaltracker.infrastructure.DatabaseConnection;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.rentaltracker.domain.Item;
 import com.rentaltracker.domain.ItemStatus;
-
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
-import java.time.LocalDateTime;
-
-import java.sql.ResultSet;
-
-import java.util.ArrayList;
-import java.util.List;
+import com.rentaltracker.infrastructure.DatabaseConnection;
 
 public class ItemRepository {
 
@@ -141,5 +138,19 @@ public class ItemRepository {
         }
 
         return items;
+    }
+
+    public void updateStatus(int itemId, ItemStatus status) throws SQLException {
+
+        String sql = "UPDATE listed_items SET status = ? WHERE item_id = ?";
+
+        try (Connection connection = databaseConnection.connect();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, status.name());
+            statement.setInt(2, itemId);
+
+            statement.executeUpdate();
+        }
     }
 }
