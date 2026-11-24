@@ -143,4 +143,6 @@ class RentalRepositoryTest {
 
         assertNull(foundRental);
     }
+
+    
 }

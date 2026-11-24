@@ -97,4 +97,54 @@ public class RentalRepository {
 
         return null;
     }
+
+    public Rental findActiveByItemId(int itemId) throws SQLException {
+
+    String sql = """
+            SELECT * FROM rentals
+            WHERE item_id = ? AND status = 'ACTIVE'
+            """;
+
+    try (Connection connection = databaseConnection.connect();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
+
+        statement.setInt(1, itemId);
+
+        try (ResultSet resultSet = statement.executeQuery()) {
+
+            if (resultSet.next()) {
+
+                int rentalId = resultSet.getInt("rental_id");
+                int renterId = resultSet.getInt("renter_id");
+
+                LocalDateTime startTime = LocalDateTime.parse(
+                        resultSet.getString("start_time"));
+
+                LocalDateTime dueDate = LocalDateTime.parse(
+                        resultSet.getString("due_date"));
+
+                String returnedAtText = resultSet.getString("returned_at");
+
+                LocalDateTime returnedAt = returnedAtText == null
+                        ? null
+                        : LocalDateTime.parse(returnedAtText);
+
+                RentalStatus status = RentalStatus.valueOf(
+                        resultSet.getString("status"));
+
+                return new Rental(
+                        rentalId,
+                        itemId,
+                        renterId,
+                        startTime,
+                        dueDate,
+                        returnedAt,
+                        status
+                );
+            }
+        }
+    }
+
+    return null;
+}
 }
