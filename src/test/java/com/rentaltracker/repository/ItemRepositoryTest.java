@@ -19,8 +19,6 @@ import com.rentaltracker.domain.User;
 import java.time.LocalDateTime;
 import java.util.List;
 
-
-
 class ItemRepositoryTest {
 
     @TempDir
@@ -121,5 +119,33 @@ class ItemRepositoryTest {
         assertEquals(2, items.size());
         assertEquals("Bicycle", items.get(0).getName());
         assertEquals("Camera", items.get(1).getName());
+    }
+
+    @Test
+    void shouldOnlyFindItemsBelongingToSpecifiedOwner() throws SQLException {
+
+        UserRepository userRepository = new UserRepository(databaseConnection);
+
+        userRepository.save(new User(0, "George", null));
+        userRepository.save(new User(0, "Peter", null));
+
+        User george = userRepository.findByUsername("George");
+        User peter = userRepository.findByUsername("Peter");
+
+        Item georgeItem = new Item(
+                0, george.getId(), "Bicycle", "Mountain bike",
+                500.0, ItemStatus.AVAILABLE, LocalDateTime.now());
+
+        Item peterItem = new Item(
+                0, peter.getId(), "Camera", "Digital camera",
+                800.0, ItemStatus.AVAILABLE, LocalDateTime.now());
+
+        itemRepository.save(georgeItem);
+        itemRepository.save(peterItem);
+
+        List<Item> georgeItems = itemRepository.findAllByOwnerId(george.getId());
+
+        assertEquals(1, georgeItems.size());
+        assertEquals("Bicycle", georgeItems.get(0).getName());
     }
 }
