@@ -12,6 +12,9 @@ import com.rentaltracker.domain.RentalStatus;
 import java.sql.ResultSet;
 import java.time.LocalDateTime;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class RentalRepository {
 
     private final DatabaseConnection databaseConnection;
@@ -169,5 +172,58 @@ public class RentalRepository {
                 throw new SQLException("Active rental not found with ID: " + rentalId);
             }
         }
+    }
+
+    public List<Rental> findAllActiveByOwnerId(int ownerId) throws SQLException {
+
+        String sql = """
+                SELECT rentals.*
+                FROM rentals
+                JOIN listed_items
+                    ON rentals.item_id = listed_items.item_id
+                WHERE listed_items.owner_id = ?
+                AND rentals.status = 'ACTIVE'
+                """;
+
+        List<Rental> rentals = new ArrayList<>();
+
+        try (Connection connection = databaseConnection.connect();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, ownerId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                while (resultSet.next()) {
+
+                    int id = resultSet.getInt("rental_id");
+                    int itemId = resultSet.getInt("item_id");
+                    int renterId = resultSet.getInt("renter_id");
+
+                    String startTimeText = resultSet.getString("start_time");
+                    LocalDateTime startTime = LocalDateTime.parse(startTimeText);
+
+                    String dueDateText = resultSet.getString("due_date");
+                    LocalDateTime dueDate = LocalDateTime.parse(dueDateText);
+
+                    String returnedAtText = resultSet.getString("returned_at");
+
+                    LocalDateTime returnedAt = returnedAtText == null
+                            ? null
+                            : LocalDateTime.parse(returnedAtText);
+
+                    RentalStatus status = RentalStatus.valueOf(
+                            resultSet.getString("status"));
+
+                    Rental rental = new Rental(
+                            id, itemId, renterId,
+                            startTime, dueDate, returnedAt, status);
+
+                    rentals.add(rental);
+                }
+            }
+        }
+
+        return rentals;
     }
 }
