@@ -8,43 +8,94 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
+import com.rentaltracker.domain.RentalStatus;
+import java.sql.ResultSet;
+import java.time.LocalDateTime;
+
 public class RentalRepository {
 
     private final DatabaseConnection databaseConnection;
 
-<span class="fc" id="L15">    public RentalRepository(DatabaseConnection databaseConnection) {</span>
-<span class="fc" id="L16">        this.databaseConnection = databaseConnection;</span>
-<span class="fc" id="L17">    }</span>
+<span class="fc" id="L19">    public RentalRepository(DatabaseConnection databaseConnection) {</span>
+<span class="fc" id="L20">        this.databaseConnection = databaseConnection;</span>
+<span class="fc" id="L21">    }</span>
 
     public int save(Rental rental) throws SQLException {
 
-<span class="fc" id="L21">    String sql = &quot;&quot;&quot;</span>
-            INSERT INTO rentals
-            (item_id, renter_id, start_time, due_date, status)
-            VALUES (?, ?, ?, ?, ?)
-            &quot;&quot;&quot;;
+<span class="fc" id="L25">        String sql = &quot;&quot;&quot;</span>
+                INSERT INTO rentals
+                (item_id, renter_id, start_time, due_date, status)
+                VALUES (?, ?, ?, ?, ?)
+                &quot;&quot;&quot;;
 
-<span class="fc" id="L27">    try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L28">            PreparedStatement statement = connection.prepareStatement(</span>
-<span class="fc" id="L29">                    sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {</span>
+<span class="fc" id="L31">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L32">                PreparedStatement statement = connection.prepareStatement(</span>
+<span class="fc" id="L33">                        sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {</span>
 
-<span class="fc" id="L31">        statement.setInt(1, rental.getItemId());</span>
-<span class="fc" id="L32">        statement.setInt(2, rental.getRenterId());</span>
-<span class="fc" id="L33">        statement.setString(3, rental.getStartTime().toString());</span>
-<span class="fc" id="L34">        statement.setString(4, rental.getDueDate().toString());</span>
-<span class="fc" id="L35">        statement.setString(5, rental.getStatus().name());</span>
+<span class="fc" id="L35">            statement.setInt(1, rental.getItemId());</span>
+<span class="fc" id="L36">            statement.setInt(2, rental.getRenterId());</span>
+<span class="fc" id="L37">            statement.setString(3, rental.getStartTime().toString());</span>
+<span class="fc" id="L38">            statement.setString(4, rental.getDueDate().toString());</span>
+<span class="fc" id="L39">            statement.setString(5, rental.getStatus().name());</span>
 
-<span class="fc" id="L37">        statement.executeUpdate();</span>
+<span class="fc" id="L41">            statement.executeUpdate();</span>
 
-<span class="fc" id="L39">        try (java.sql.ResultSet resultSet = statement.getGeneratedKeys()) {</span>
+<span class="fc" id="L43">            try (java.sql.ResultSet resultSet = statement.getGeneratedKeys()) {</span>
 
-<span class="pc bpc" id="L41" title="1 of 2 branches missed.">            if (resultSet.next()) {</span>
-<span class="fc" id="L42">                return resultSet.getInt(1);</span>
+<span class="pc bpc" id="L45" title="1 of 2 branches missed.">                if (resultSet.next()) {</span>
+<span class="fc" id="L46">                    return resultSet.getInt(1);</span>
+                }
             }
-        }
-<span class="pc bpc" id="L45" title="1 of 2 branches missed.">    }</span>
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">        }</span>
 
-<span class="nc" id="L47">    throw new SQLException(&quot;Failed to save rental: no ID was generated.&quot;);</span>
-}
+<span class="nc" id="L51">        throw new SQLException(&quot;Failed to save rental: no ID was generated.&quot;);</span>
+    }
+
+    public Rental findById(int id) throws SQLException {
+
+<span class="fc" id="L56">        String sql = &quot;SELECT * FROM rentals WHERE rental_id = ?&quot;;</span>
+
+<span class="fc" id="L58">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L59">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+
+<span class="fc" id="L61">            statement.setInt(1, id);</span>
+
+<span class="fc" id="L63">            try (ResultSet resultSet = statement.executeQuery()) {</span>
+
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">                if (resultSet.next()) {</span>
+
+<span class="fc" id="L67">                    int rentalId = resultSet.getInt(&quot;rental_id&quot;);</span>
+<span class="fc" id="L68">                    int itemId = resultSet.getInt(&quot;item_id&quot;);</span>
+<span class="fc" id="L69">                    int renterId = resultSet.getInt(&quot;renter_id&quot;);</span>
+
+<span class="fc" id="L71">                    LocalDateTime startTime = LocalDateTime.parse(</span>
+<span class="fc" id="L72">                            resultSet.getString(&quot;start_time&quot;));</span>
+
+<span class="fc" id="L74">                    LocalDateTime dueDate = LocalDateTime.parse(</span>
+<span class="fc" id="L75">                            resultSet.getString(&quot;due_date&quot;));</span>
+
+<span class="fc" id="L77">                    String returnedAtText = resultSet.getString(&quot;returned_at&quot;);</span>
+
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">                    LocalDateTime returnedAt = returnedAtText == null</span>
+<span class="fc" id="L80">                            ? null</span>
+<span class="nc" id="L81">                            : LocalDateTime.parse(returnedAtText);</span>
+
+<span class="fc" id="L83">                    RentalStatus status = RentalStatus.valueOf(</span>
+<span class="fc" id="L84">                            resultSet.getString(&quot;status&quot;));</span>
+
+<span class="fc" id="L86">                    return new Rental(</span>
+<span class="fc" id="L87">                            rentalId,</span>
+<span class="fc" id="L88">                            itemId,</span>
+<span class="fc" id="L89">                            renterId,</span>
+<span class="fc" id="L90">                            startTime,</span>
+<span class="fc" id="L91">                            dueDate,</span>
+<span class="fc" id="L92">                            returnedAt,</span>
+<span class="fc" id="L93">                            status);</span>
+                }
+            }
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">        }</span>
+
+<span class="nc" id="L98">        return null;</span>
+    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

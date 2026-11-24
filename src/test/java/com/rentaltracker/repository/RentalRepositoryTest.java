@@ -1,5 +1,8 @@
 package com.rentaltracker.repository;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -83,5 +86,53 @@ class RentalRepositoryTest {
         int rentalId = rentalRepository.save(rental);
 
         assertTrue(rentalId > 0);
+    }
+
+    @Test
+    void shouldFindRentalById() throws SQLException {
+
+        UserRepository userRepository = new UserRepository(databaseConnection);
+
+        ItemRepository itemRepository = new ItemRepository(databaseConnection);
+
+        userRepository.save(new User(0, "George", null));
+        userRepository.save(new User(0, "Peter", null));
+
+        User owner = userRepository.findByUsername("George");
+        User renter = userRepository.findByUsername("Peter");
+
+        Item item = new Item(
+                0,
+                owner.getId(),
+                "Bicycle",
+                "Mountain bike",
+                500.0,
+                ItemStatus.AVAILABLE,
+                LocalDateTime.now());
+
+        int itemId = itemRepository.save(item);
+
+        LocalDateTime startTime = LocalDateTime.now();
+        LocalDateTime dueDate = startTime.plusDays(3);
+
+        Rental rental = new Rental(
+                0,
+                itemId,
+                renter.getId(),
+                startTime,
+                dueDate,
+                null,
+                RentalStatus.ACTIVE);
+
+        int rentalId = rentalRepository.save(rental);
+
+        Rental foundRental = rentalRepository.findById(rentalId);
+
+        assertNotNull(foundRental);
+        assertEquals(rentalId, foundRental.getId());
+        assertEquals(itemId, foundRental.getItemId());
+        assertEquals(renter.getId(), foundRental.getRenterId());
+        assertEquals(RentalStatus.ACTIVE, foundRental.getStatus());
+        assertNull(foundRental.getReturnedAt());
     }
 }

@@ -24,6 +24,10 @@ public class Rental {
         this.status = status;
     }
 
+    public int getId() {
+        return id;
+    }
+
     public int getItemId() {
         return itemId;
     }

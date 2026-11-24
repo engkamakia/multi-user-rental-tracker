@@ -24,33 +24,37 @@ public class Rental {
 <span class="fc" id="L24">        this.status = status;</span>
 <span class="fc" id="L25">    }</span>
 
+    public int getId() {
+<span class="fc" id="L28">        return id;</span>
+    }
+
     public int getItemId() {
-<span class="fc" id="L28">        return itemId;</span>
+<span class="fc" id="L32">        return itemId;</span>
     }
 
     public int getRenterId() {
-<span class="fc" id="L32">        return renterId;</span>
+<span class="fc" id="L36">        return renterId;</span>
     }
 
     public LocalDateTime getStartTime() {
-<span class="fc" id="L36">        return startTime;</span>
+<span class="fc" id="L40">        return startTime;</span>
     }
 
     public LocalDateTime getDueDate() {
-<span class="fc" id="L40">        return dueDate;</span>
+<span class="fc" id="L44">        return dueDate;</span>
     }
 
     public LocalDateTime getReturnedAt() {
-<span class="nc" id="L44">        return returnedAt;</span>
+<span class="fc" id="L48">        return returnedAt;</span>
     }
 
     public RentalStatus getStatus() {
-<span class="fc" id="L48">        return status;</span>
+<span class="fc" id="L52">        return status;</span>
     }
 
     public void close() {
-<span class="nc" id="L52">    this.status = RentalStatus.CLOSED;</span>
-<span class="nc" id="L53">    this.returnedAt = LocalDateTime.now();</span>
-<span class="nc" id="L54">}</span>
+<span class="nc" id="L56">    this.status = RentalStatus.CLOSED;</span>
+<span class="nc" id="L57">    this.returnedAt = LocalDateTime.now();</span>
+<span class="nc" id="L58">}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
