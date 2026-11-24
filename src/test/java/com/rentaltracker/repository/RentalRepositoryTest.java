@@ -135,4 +135,12 @@ class RentalRepositoryTest {
         assertEquals(RentalStatus.ACTIVE, foundRental.getStatus());
         assertNull(foundRental.getReturnedAt());
     }
+
+    @Test
+    void shouldReturnNullWhenRentalDoesNotExist() throws SQLException {
+
+        Rental foundRental = rentalRepository.findById(999);
+
+        assertNull(foundRental);
+    }
 }
