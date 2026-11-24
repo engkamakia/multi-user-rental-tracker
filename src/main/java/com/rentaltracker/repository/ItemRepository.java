@@ -10,8 +10,10 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 
-
 import java.sql.ResultSet;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class ItemRepository {
 
@@ -93,5 +95,51 @@ public class ItemRepository {
         }
 
         return null;
+    }
+
+    public List<Item> findAllByOwnerId(int ownerId) throws SQLException {
+
+        List<Item> items = new ArrayList<>();
+
+        String sql = "SELECT * FROM listed_items WHERE owner_id = ?";
+
+        try (Connection connection = databaseConnection.connect();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, ownerId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                while (resultSet.next()) {
+
+                    int itemId = resultSet.getInt("item_id");
+                    int itemOwnerId = resultSet.getInt("owner_id");
+                    String name = resultSet.getString("item_name");
+                    String description = resultSet.getString("description");
+                    double costPerDay = resultSet.getDouble("cost_per_day");
+
+                    ItemStatus status = ItemStatus.valueOf(
+                            resultSet.getString("status"));
+
+                    String createdAtText = resultSet.getString("created_at");
+
+                    LocalDateTime createdAt = LocalDateTime.parse(
+                            createdAtText.replace(" ", "T"));
+
+                    Item item = new Item(
+                            itemId,
+                            itemOwnerId,
+                            name,
+                            description,
+                            costPerDay,
+                            status,
+                            createdAt);
+
+                    items.add(item);
+                }
+            }
+        }
+
+        return items;
     }
 }

@@ -76,4 +76,19 @@ class ItemRepositoryTest {
 
         assertNull(foundItem);
     }
+
+    @Test
+    void shouldRejectItemWithNonExistentOwner() {
+
+        Item item = new Item(
+                0,
+                999,
+                "Bicycle",
+                "Mountain bike",
+                500.0,
+                ItemStatus.AVAILABLE,
+                LocalDateTime.now());
+
+        assertThrows(SQLException.class, () -> itemRepository.save(item));
+    }
 }
