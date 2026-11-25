@@ -22,4 +22,24 @@ public class RentalDetails {
         this.dueDate = dueDate;
         this.status = status;
     }
+
+    public int getRentalId() {
+        return rentalId;
+    }
+
+    public String getItemName() {
+        return itemName;
+    }
+
+    public String getRenterUsername() {
+        return renterUsername;
+    }
+
+    public LocalDateTime getDueDate() {
+        return dueDate;
+    }
+
+    public RentalStatus getStatus() {
+        return status;
+    }
 }
