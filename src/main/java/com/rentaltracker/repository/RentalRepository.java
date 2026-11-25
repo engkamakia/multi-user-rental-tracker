@@ -249,5 +249,44 @@ public class RentalRepository {
                 AND rentals.status = 'ACTIVE'
                 ORDER BY rentals.due_date ASC
                 """;
+
+        List<RentalDetails> rentalDetailsList = new ArrayList<>();
+
+        try (Connection connection = databaseConnection.connect();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, ownerId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+
+                while (resultSet.next()) {
+
+                    int rentalId = resultSet.getInt("rental_id");
+
+                    String itemName = resultSet.getString("item_name");
+
+                    String renterUsername = resultSet.getString("username");
+
+                    String dueDateText = resultSet.getString("due_date");
+
+                    LocalDateTime dueDate = LocalDateTime.parse(dueDateText);
+
+                    RentalStatus status = RentalStatus.valueOf(
+                            resultSet.getString("status"));
+
+                    RentalDetails rentalDetails = new RentalDetails(
+                            rentalId,
+                            itemName,
+                            renterUsername,
+                            dueDate,
+                            status);
+
+                    rentalDetailsList.add(rentalDetails);
+                }
+
+            }
+        }
+
+        return rentalDetailsList;
     }
 }
