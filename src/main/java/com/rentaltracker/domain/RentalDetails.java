@@ -1,0 +1,25 @@
+package com.rentaltracker.domain;
+
+import java.time.LocalDateTime;
+
+public class RentalDetails {
+
+    private int rentalId;
+    private String itemName;
+    private String renterUsername;
+    private LocalDateTime dueDate;
+    private RentalStatus status;
+
+    public RentalDetails(
+            int rentalId,
+            String itemName,
+            String renterUsername,
+            LocalDateTime dueDate,
+            RentalStatus status) {
+        this.rentalId = rentalId;
+        this.itemName = itemName;
+        this.renterUsername = renterUsername;
+        this.dueDate = dueDate;
+        this.status = status;
+    }
+}
