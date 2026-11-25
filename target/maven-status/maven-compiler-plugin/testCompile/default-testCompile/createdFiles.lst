@@ -1,1 +1,3 @@
 com/rentaltracker/repository/UserRepositoryTest.class
+com/rentaltracker/repository/ItemRepositoryTest.class
+com/rentaltracker/repository/RentalRepositoryTest.class

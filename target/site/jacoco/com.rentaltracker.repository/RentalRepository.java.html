@@ -35,7 +35,7 @@ public class RentalRepository {
 
 <span class="fc" id="L36">        try (Connection connection = databaseConnection.connect();</span>
 <span class="fc" id="L37">                PreparedStatement statement = connection.prepareStatement(</span>
-<span class="fc" id="L38">                        sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {</span>
+                        sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
 
 <span class="fc" id="L40">            statement.setInt(1, rental.getItemId());</span>
 <span class="fc" id="L41">            statement.setInt(2, rental.getRenterId());</span>
@@ -50,8 +50,8 @@ public class RentalRepository {
 <span class="pc bpc" id="L50" title="1 of 2 branches missed.">                if (resultSet.next()) {</span>
 <span class="fc" id="L51">                    return resultSet.getInt(1);</span>
                 }
-            }
-<span class="pc bpc" id="L54" title="1 of 2 branches missed.">        }</span>
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">            }</span>
+<span class="pc bpc" id="L54" title="2 of 4 branches missed.">        }</span>
 
 <span class="nc" id="L56">        throw new SQLException(&quot;Failed to save rental: no ID was generated.&quot;);</span>
     }
@@ -89,16 +89,16 @@ public class RentalRepository {
 <span class="fc" id="L89">                            resultSet.getString(&quot;status&quot;));</span>
 
 <span class="fc" id="L91">                    return new Rental(</span>
-<span class="fc" id="L92">                            rentalId,</span>
-<span class="fc" id="L93">                            itemId,</span>
-<span class="fc" id="L94">                            renterId,</span>
-<span class="fc" id="L95">                            startTime,</span>
-<span class="fc" id="L96">                            dueDate,</span>
-<span class="fc" id="L97">                            returnedAt,</span>
-<span class="fc" id="L98">                            status);</span>
+                            rentalId,
+                            itemId,
+                            renterId,
+                            startTime,
+                            dueDate,
+                            returnedAt,
+                            status);
                 }
-            }
-<span class="pc bpc" id="L101" title="1 of 2 branches missed.">        }</span>
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">            }</span>
+<span class="pc bpc" id="L101" title="2 of 4 branches missed.">        }</span>
 
 <span class="fc" id="L103">        return null;</span>
     }
@@ -132,22 +132,22 @@ public class RentalRepository {
 
 <span class="pc bpc" id="L133" title="1 of 2 branches missed.">                    LocalDateTime returnedAt = returnedAtText == null</span>
 <span class="fc" id="L134">                            ? null</span>
-<span class="nc" id="L135">                            : LocalDateTime.parse(returnedAtText);</span>
+<span class="pc" id="L135">                            : LocalDateTime.parse(returnedAtText);</span>
 
 <span class="fc" id="L137">                    RentalStatus status = RentalStatus.valueOf(</span>
 <span class="fc" id="L138">                            resultSet.getString(&quot;status&quot;));</span>
 
 <span class="fc" id="L140">                    return new Rental(</span>
-<span class="fc" id="L141">                            rentalId,</span>
-<span class="fc" id="L142">                            itemId,</span>
-<span class="fc" id="L143">                            renterId,</span>
-<span class="fc" id="L144">                            startTime,</span>
-<span class="fc" id="L145">                            dueDate,</span>
-<span class="fc" id="L146">                            returnedAt,</span>
-<span class="fc" id="L147">                            status);</span>
+                            rentalId,
+                            itemId,
+                            renterId,
+                            startTime,
+                            dueDate,
+                            returnedAt,
+                            status);
                 }
-            }
-<span class="pc bpc" id="L150" title="1 of 2 branches missed.">        }</span>
+<span class="pc bpc" id="L149" title="1 of 2 branches missed.">            }</span>
+<span class="pc bpc" id="L150" title="2 of 4 branches missed.">        }</span>
 
 <span class="fc" id="L152">        return null;</span>
     }
@@ -213,17 +213,17 @@ public class RentalRepository {
 
 <span class="pc bpc" id="L214" title="1 of 2 branches missed.">                    LocalDateTime returnedAt = returnedAtText == null</span>
 <span class="fc" id="L215">                            ? null</span>
-<span class="nc" id="L216">                            : LocalDateTime.parse(returnedAtText);</span>
+<span class="pc" id="L216">                            : LocalDateTime.parse(returnedAtText);</span>
 
 <span class="fc" id="L218">                    RentalStatus status = RentalStatus.valueOf(</span>
 <span class="fc" id="L219">                            resultSet.getString(&quot;status&quot;));</span>
 
 <span class="fc" id="L221">                    Rental rental = new Rental(</span>
-<span class="fc" id="L222">                            id, itemId, renterId,</span>
-<span class="fc" id="L223">                            startTime, dueDate, returnedAt, status);</span>
+                            id, itemId, renterId,
+                            startTime, dueDate, returnedAt, status);
 
 <span class="fc" id="L225">                    rentals.add(rental);</span>
-                }
+<span class="fc" id="L226">                }</span>
             }
         }
 
@@ -275,14 +275,14 @@ public class RentalRepository {
 <span class="fc" id="L275">                            resultSet.getString(&quot;status&quot;));</span>
 
 <span class="fc" id="L277">                    RentalDetails rentalDetails = new RentalDetails(</span>
-<span class="fc" id="L278">                            rentalId,</span>
-<span class="fc" id="L279">                            itemName,</span>
-<span class="fc" id="L280">                            renterUsername,</span>
-<span class="fc" id="L281">                            dueDate,</span>
-<span class="fc" id="L282">                            status);</span>
+                            rentalId,
+                            itemName,
+                            renterUsername,
+                            dueDate,
+                            status);
 
 <span class="fc" id="L284">                    rentalDetailsList.add(rentalDetails);</span>
-                }
+<span class="fc" id="L285">                }</span>
 
             }
         }
