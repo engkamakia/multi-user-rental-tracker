@@ -1,10 +1,11 @@
 GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
 rental-tracker,com.rentaltracker.infrastructure,DatabaseConnection,9,68,2,4,3,18,3,4,1,3
-rental-tracker,com.rentaltracker.repository,RentalRepository,9,355,6,16,3,106,6,11,0,6
+rental-tracker,com.rentaltracker.repository,RentalRepository,9,427,6,18,3,128,6,13,0,7
 rental-tracker,com.rentaltracker.repository,UserRepository,0,143,6,10,0,38,6,6,0,4
 rental-tracker,com.rentaltracker.repository,ItemRepository,5,260,7,13,1,67,7,8,0,5
 rental-tracker,com.rentaltracker,Main,20,0,0,0,8,0,2,0,2,0
 rental-tracker,com.rentaltracker.domain,ItemStatus,0,21,0,0,0,4,0,1,0,1
+rental-tracker,com.rentaltracker.domain,RentalDetails,0,33,0,0,0,12,0,6,0,6
 rental-tracker,com.rentaltracker.domain,Rental,7,45,0,0,3,16,1,8,1,8
 rental-tracker,com.rentaltracker.domain,Item,6,39,0,0,2,14,2,6,2,6
 rental-tracker,com.rentaltracker.domain,User,3,18,0,0,1,7,1,3,1,3

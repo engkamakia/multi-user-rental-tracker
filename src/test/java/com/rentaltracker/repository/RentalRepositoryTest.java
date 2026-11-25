@@ -19,346 +19,383 @@ import org.junit.jupiter.api.io.TempDir;
 import com.rentaltracker.domain.Item;
 import com.rentaltracker.domain.ItemStatus;
 import com.rentaltracker.domain.Rental;
+import com.rentaltracker.domain.RentalDetails;
 import com.rentaltracker.domain.RentalStatus;
 import com.rentaltracker.domain.User;
 import com.rentaltracker.infrastructure.DatabaseConnection;
 
 class RentalRepositoryTest {
 
-    @TempDir
-    Path tempDir;
+        @TempDir
+        Path tempDir;
 
-    private DatabaseConnection databaseConnection;
-    private RentalRepository rentalRepository;
+        private DatabaseConnection databaseConnection;
+        private RentalRepository rentalRepository;
 
-    @BeforeEach
-    void setUp() throws SQLException, IOException {
+        @BeforeEach
+        void setUp() throws SQLException, IOException {
 
-        String databasePath = tempDir.resolve("test.db").toString();
+                String databasePath = tempDir.resolve("test.db").toString();
 
-        databaseConnection = new DatabaseConnection("jdbc:sqlite:" + databasePath);
+                databaseConnection = new DatabaseConnection("jdbc:sqlite:" + databasePath);
 
-        databaseConnection.initializeDatabase();
+                databaseConnection.initializeDatabase();
 
-        rentalRepository = new RentalRepository(databaseConnection);
-    }
+                rentalRepository = new RentalRepository(databaseConnection);
+        }
 
-    @Test
-    void shouldSaveRental() throws SQLException {
+        @Test
+        void shouldSaveRental() throws SQLException {
 
-        UserRepository userRepository = new UserRepository(databaseConnection);
+                UserRepository userRepository = new UserRepository(databaseConnection);
 
-        ItemRepository itemRepository = new ItemRepository(databaseConnection);
+                ItemRepository itemRepository = new ItemRepository(databaseConnection);
 
-        // Create the owner
-        userRepository.save(new User(0, "George", null));
+                // Create the owner
+                userRepository.save(new User(0, "George", null));
 
-        User owner = userRepository.findByUsername("George");
+                User owner = userRepository.findByUsername("George");
 
-        // Create the renter
-        userRepository.save(new User(0, "Peter", null));
+                // Create the renter
+                userRepository.save(new User(0, "Peter", null));
 
-        User renter = userRepository.findByUsername("Peter");
+                User renter = userRepository.findByUsername("Peter");
 
-        // Create the item
-        Item item = new Item(
-                0,
-                owner.getId(),
-                "Bicycle",
-                "Mountain bike",
-                500.0,
-                ItemStatus.AVAILABLE,
-                LocalDateTime.now());
+                // Create the item
+                Item item = new Item(
+                                0,
+                                owner.getId(),
+                                "Bicycle",
+                                "Mountain bike",
+                                500.0,
+                                ItemStatus.AVAILABLE,
+                                LocalDateTime.now());
 
-        int itemId = itemRepository.save(item);
+                int itemId = itemRepository.save(item);
 
-        // Create the rental
-        LocalDateTime startTime = LocalDateTime.now();
-        LocalDateTime dueDate = startTime.plusDays(3);
+                // Create the rental
+                LocalDateTime startTime = LocalDateTime.now();
+                LocalDateTime dueDate = startTime.plusDays(3);
 
-        Rental rental = new Rental(
-                0,
-                itemId,
-                renter.getId(),
-                startTime,
-                dueDate,
-                null,
-                RentalStatus.ACTIVE);
+                Rental rental = new Rental(
+                                0,
+                                itemId,
+                                renter.getId(),
+                                startTime,
+                                dueDate,
+                                null,
+                                RentalStatus.ACTIVE);
 
-        int rentalId = rentalRepository.save(rental);
+                int rentalId = rentalRepository.save(rental);
 
-        assertTrue(rentalId > 0);
-    }
+                assertTrue(rentalId > 0);
+        }
 
-    @Test
-    void shouldFindRentalById() throws SQLException {
+        @Test
+        void shouldFindRentalById() throws SQLException {
 
-        UserRepository userRepository = new UserRepository(databaseConnection);
+                UserRepository userRepository = new UserRepository(databaseConnection);
 
-        ItemRepository itemRepository = new ItemRepository(databaseConnection);
+                ItemRepository itemRepository = new ItemRepository(databaseConnection);
 
-        userRepository.save(new User(0, "George", null));
-        userRepository.save(new User(0, "Peter", null));
+                userRepository.save(new User(0, "George", null));
+                userRepository.save(new User(0, "Peter", null));
 
-        User owner = userRepository.findByUsername("George");
-        User renter = userRepository.findByUsername("Peter");
+                User owner = userRepository.findByUsername("George");
+                User renter = userRepository.findByUsername("Peter");
 
-        Item item = new Item(
-                0,
-                owner.getId(),
-                "Bicycle",
-                "Mountain bike",
-                500.0,
-                ItemStatus.AVAILABLE,
-                LocalDateTime.now());
+                Item item = new Item(
+                                0,
+                                owner.getId(),
+                                "Bicycle",
+                                "Mountain bike",
+                                500.0,
+                                ItemStatus.AVAILABLE,
+                                LocalDateTime.now());
 
-        int itemId = itemRepository.save(item);
+                int itemId = itemRepository.save(item);
 
-        LocalDateTime startTime = LocalDateTime.now();
-        LocalDateTime dueDate = startTime.plusDays(3);
+                LocalDateTime startTime = LocalDateTime.now();
+                LocalDateTime dueDate = startTime.plusDays(3);
 
-        Rental rental = new Rental(
-                0,
-                itemId,
-                renter.getId(),
-                startTime,
-                dueDate,
-                null,
-                RentalStatus.ACTIVE);
+                Rental rental = new Rental(
+                                0,
+                                itemId,
+                                renter.getId(),
+                                startTime,
+                                dueDate,
+                                null,
+                                RentalStatus.ACTIVE);
 
-        int rentalId = rentalRepository.save(rental);
+                int rentalId = rentalRepository.save(rental);
 
-        Rental foundRental = rentalRepository.findById(rentalId);
+                Rental foundRental = rentalRepository.findById(rentalId);
 
-        assertNotNull(foundRental);
-        assertEquals(rentalId, foundRental.getId());
-        assertEquals(itemId, foundRental.getItemId());
-        assertEquals(renter.getId(), foundRental.getRenterId());
-        assertEquals(RentalStatus.ACTIVE, foundRental.getStatus());
-        assertNull(foundRental.getReturnedAt());
-    }
+                assertNotNull(foundRental);
+                assertEquals(rentalId, foundRental.getId());
+                assertEquals(itemId, foundRental.getItemId());
+                assertEquals(renter.getId(), foundRental.getRenterId());
+                assertEquals(RentalStatus.ACTIVE, foundRental.getStatus());
+                assertNull(foundRental.getReturnedAt());
+        }
 
-    @Test
-    void shouldReturnNullWhenRentalDoesNotExist() throws SQLException {
+        @Test
+        void shouldReturnNullWhenRentalDoesNotExist() throws SQLException {
 
-        Rental foundRental = rentalRepository.findById(999);
+                Rental foundRental = rentalRepository.findById(999);
 
-        assertNull(foundRental);
-    }
+                assertNull(foundRental);
+        }
 
-    @Test
-    void shouldFindActiveRentalByItemId() throws SQLException {
+        @Test
+        void shouldFindActiveRentalByItemId() throws SQLException {
 
-        UserRepository userRepository = new UserRepository(databaseConnection);
+                UserRepository userRepository = new UserRepository(databaseConnection);
 
-        ItemRepository itemRepository = new ItemRepository(databaseConnection);
+                ItemRepository itemRepository = new ItemRepository(databaseConnection);
 
-        userRepository.save(new User(0, "George", null));
-        userRepository.save(new User(0, "Peter", null));
+                userRepository.save(new User(0, "George", null));
+                userRepository.save(new User(0, "Peter", null));
 
-        User owner = userRepository.findByUsername("George");
-        User renter = userRepository.findByUsername("Peter");
+                User owner = userRepository.findByUsername("George");
+                User renter = userRepository.findByUsername("Peter");
 
-        Item item = new Item(
-                0,
-                owner.getId(),
-                "Bicycle",
-                "Mountain bike",
-                500.0,
-                ItemStatus.AVAILABLE,
-                LocalDateTime.now());
+                Item item = new Item(
+                                0,
+                                owner.getId(),
+                                "Bicycle",
+                                "Mountain bike",
+                                500.0,
+                                ItemStatus.AVAILABLE,
+                                LocalDateTime.now());
 
-        int itemId = itemRepository.save(item);
+                int itemId = itemRepository.save(item);
 
-        LocalDateTime startTime = LocalDateTime.now();
-        LocalDateTime dueDate = startTime.plusDays(3);
+                LocalDateTime startTime = LocalDateTime.now();
+                LocalDateTime dueDate = startTime.plusDays(3);
 
-        Rental rental = new Rental(
-                0,
-                itemId,
-                renter.getId(),
-                startTime,
-                dueDate,
-                null,
-                RentalStatus.ACTIVE);
+                Rental rental = new Rental(
+                                0,
+                                itemId,
+                                renter.getId(),
+                                startTime,
+                                dueDate,
+                                null,
+                                RentalStatus.ACTIVE);
 
-        rentalRepository.save(rental);
+                rentalRepository.save(rental);
 
-        Rental activeRental = rentalRepository.findActiveByItemId(itemId);
+                Rental activeRental = rentalRepository.findActiveByItemId(itemId);
 
-        assertNotNull(activeRental);
-        assertEquals(itemId, activeRental.getItemId());
-        assertEquals(renter.getId(), activeRental.getRenterId());
-        assertEquals(RentalStatus.ACTIVE, activeRental.getStatus());
-    }
+                assertNotNull(activeRental);
+                assertEquals(itemId, activeRental.getItemId());
+                assertEquals(renter.getId(), activeRental.getRenterId());
+                assertEquals(RentalStatus.ACTIVE, activeRental.getStatus());
+        }
 
-    @Test
-    void shouldReturnNullWhenItemHasNoActiveRental() throws SQLException {
+        @Test
+        void shouldReturnNullWhenItemHasNoActiveRental() throws SQLException {
 
-        UserRepository userRepository = new UserRepository(databaseConnection);
+                UserRepository userRepository = new UserRepository(databaseConnection);
 
-        ItemRepository itemRepository = new ItemRepository(databaseConnection);
+                ItemRepository itemRepository = new ItemRepository(databaseConnection);
 
-        userRepository.save(new User(0, "George", null));
+                userRepository.save(new User(0, "George", null));
 
-        User owner = userRepository.findByUsername("George");
+                User owner = userRepository.findByUsername("George");
 
-        Item item = new Item(
-                0,
-                owner.getId(),
-                "Bicycle",
-                "Mountain bike",
-                500.0,
-                ItemStatus.AVAILABLE,
-                LocalDateTime.now());
+                Item item = new Item(
+                                0,
+                                owner.getId(),
+                                "Bicycle",
+                                "Mountain bike",
+                                500.0,
+                                ItemStatus.AVAILABLE,
+                                LocalDateTime.now());
 
-        int itemId = itemRepository.save(item);
+                int itemId = itemRepository.save(item);
 
-        Rental activeRental = rentalRepository.findActiveByItemId(itemId);
+                Rental activeRental = rentalRepository.findActiveByItemId(itemId);
 
-        assertNull(activeRental);
-    }
+                assertNull(activeRental);
+        }
 
-    @Test
-    void shouldCloseActiveRental() throws SQLException {
+        @Test
+        void shouldCloseActiveRental() throws SQLException {
 
-        UserRepository userRepository = new UserRepository(databaseConnection);
-        ItemRepository itemRepository = new ItemRepository(databaseConnection);
+                UserRepository userRepository = new UserRepository(databaseConnection);
+                ItemRepository itemRepository = new ItemRepository(databaseConnection);
 
-        User owner = new User(0, "George", LocalDateTime.now());
-        userRepository.save(owner);
-        owner = userRepository.findByUsername("George");
+                User owner = new User(0, "George", LocalDateTime.now());
+                userRepository.save(owner);
+                owner = userRepository.findByUsername("George");
 
-        User renter = new User(0, "Peter", LocalDateTime.now());
-        userRepository.save(renter);
-        renter = userRepository.findByUsername("Peter");
+                User renter = new User(0, "Peter", LocalDateTime.now());
+                userRepository.save(renter);
+                renter = userRepository.findByUsername("Peter");
 
-        Item item = new Item(
-                0, owner.getId(), "Bicycle", "Mountain bicycle",
-                500, ItemStatus.AVAILABLE, LocalDateTime.now());
+                Item item = new Item(
+                                0, owner.getId(), "Bicycle", "Mountain bicycle",
+                                500, ItemStatus.AVAILABLE, LocalDateTime.now());
 
-        int itemId = itemRepository.save(item);
+                int itemId = itemRepository.save(item);
 
-        LocalDateTime startTime = LocalDateTime.now();
+                LocalDateTime startTime = LocalDateTime.now();
 
-        Rental rental = new Rental(
-                0, itemId, renter.getId(),
-                startTime, startTime.plusDays(3),
-                null, RentalStatus.ACTIVE);
+                Rental rental = new Rental(
+                                0, itemId, renter.getId(),
+                                startTime, startTime.plusDays(3),
+                                null, RentalStatus.ACTIVE);
 
-        int rentalId = rentalRepository.save(rental);
+                int rentalId = rentalRepository.save(rental);
 
-        rentalRepository.closeRental(rentalId);
+                rentalRepository.closeRental(rentalId);
 
-        Rental closedRental = rentalRepository.findById(rentalId);
+                Rental closedRental = rentalRepository.findById(rentalId);
 
-        assertNotNull(closedRental);
-        assertEquals(RentalStatus.CLOSED, closedRental.getStatus());
-        assertNotNull(closedRental.getReturnedAt());
-    }
+                assertNotNull(closedRental);
+                assertEquals(RentalStatus.CLOSED, closedRental.getStatus());
+                assertNotNull(closedRental.getReturnedAt());
+        }
 
-    @Test
-    void shouldThrowExceptionWhenClosingNonExistentRental() {
+        @Test
+        void shouldThrowExceptionWhenClosingNonExistentRental() {
 
-        assertThrows(SQLException.class, () -> {
-            rentalRepository.closeRental(999);
-        });
-    }
+                assertThrows(SQLException.class, () -> {
+                        rentalRepository.closeRental(999);
+                });
+        }
 
-    @Test
-    void shouldFindAllActiveRentalsByOwnerId() throws SQLException {
+        @Test
+        void shouldFindAllActiveRentalsByOwnerId() throws SQLException {
 
-        UserRepository userRepository = new UserRepository(databaseConnection);
-        ItemRepository itemRepository = new ItemRepository(databaseConnection);
+                UserRepository userRepository = new UserRepository(databaseConnection);
+                ItemRepository itemRepository = new ItemRepository(databaseConnection);
 
-        User owner = new User(0, "George", LocalDateTime.now());
-        userRepository.save(owner);
-        owner = userRepository.findByUsername("George");
+                User owner = new User(0, "George", LocalDateTime.now());
+                userRepository.save(owner);
+                owner = userRepository.findByUsername("George");
 
-        User renter = new User(0, "Peter", LocalDateTime.now());
-        userRepository.save(renter);
-        renter = userRepository.findByUsername("Peter");
+                User renter = new User(0, "Peter", LocalDateTime.now());
+                userRepository.save(renter);
+                renter = userRepository.findByUsername("Peter");
 
-        Item bicycle = new Item(
-                0, owner.getId(), "Bicycle", "Mountain bicycle",
-                500, ItemStatus.AVAILABLE, LocalDateTime.now());
+                Item bicycle = new Item(
+                                0, owner.getId(), "Bicycle", "Mountain bicycle",
+                                500, ItemStatus.AVAILABLE, LocalDateTime.now());
 
-        int bicycleId = itemRepository.save(bicycle);
+                int bicycleId = itemRepository.save(bicycle);
 
-        LocalDateTime startTime = LocalDateTime.now();
+                LocalDateTime startTime = LocalDateTime.now();
 
-        Rental rental = new Rental(
-                0, bicycleId, renter.getId(),
-                startTime, startTime.plusDays(3),
-                null, RentalStatus.ACTIVE);
+                Rental rental = new Rental(
+                                0, bicycleId, renter.getId(),
+                                startTime, startTime.plusDays(3),
+                                null, RentalStatus.ACTIVE);
 
-        rentalRepository.save(rental);
+                rentalRepository.save(rental);
 
-        List<Rental> rentals = rentalRepository.findAllActiveByOwnerId(owner.getId());
+                List<Rental> rentals = rentalRepository.findAllActiveByOwnerId(owner.getId());
 
-        assertEquals(1, rentals.size());
-        assertEquals(bicycleId, rentals.get(0).getItemId());
-        assertEquals(renter.getId(), rentals.get(0).getRenterId());
-        assertEquals(RentalStatus.ACTIVE, rentals.get(0).getStatus());
+                assertEquals(1, rentals.size());
+                assertEquals(bicycleId, rentals.get(0).getItemId());
+                assertEquals(renter.getId(), rentals.get(0).getRenterId());
+                assertEquals(RentalStatus.ACTIVE, rentals.get(0).getStatus());
 
-        User anotherOwner = new User(0, "James", LocalDateTime.now());
-        userRepository.save(anotherOwner);
-        anotherOwner = userRepository.findByUsername("James");
+                User anotherOwner = new User(0, "James", LocalDateTime.now());
+                userRepository.save(anotherOwner);
+                anotherOwner = userRepository.findByUsername("James");
 
-        List<Rental> otherRentals = rentalRepository.findAllActiveByOwnerId(anotherOwner.getId());
+                List<Rental> otherRentals = rentalRepository.findAllActiveByOwnerId(anotherOwner.getId());
 
-        assertTrue(otherRentals.isEmpty());
-    }
+                assertTrue(otherRentals.isEmpty());
+        }
 
-    @Test
-void shouldSortActiveRentalsByDueDate() throws SQLException {
+        @Test
+        void shouldSortActiveRentalsByDueDate() throws SQLException {
 
-    UserRepository userRepository = new UserRepository(databaseConnection);
-    ItemRepository itemRepository = new ItemRepository(databaseConnection);
+                UserRepository userRepository = new UserRepository(databaseConnection);
+                ItemRepository itemRepository = new ItemRepository(databaseConnection);
 
-    User owner = new User(0, "George", LocalDateTime.now());
-    userRepository.save(owner);
-    owner = userRepository.findByUsername("George");
+                User owner = new User(0, "George", LocalDateTime.now());
+                userRepository.save(owner);
+                owner = userRepository.findByUsername("George");
 
-    User renter = new User(0, "Peter", LocalDateTime.now());
-    userRepository.save(renter);
-    renter = userRepository.findByUsername("Peter");
+                User renter = new User(0, "Peter", LocalDateTime.now());
+                userRepository.save(renter);
+                renter = userRepository.findByUsername("Peter");
 
-    Item bicycle = new Item(
-            0, owner.getId(), "Bicycle", "Mountain bicycle",
-            500, ItemStatus.AVAILABLE, LocalDateTime.now()
-    );
+                Item bicycle = new Item(
+                                0, owner.getId(), "Bicycle", "Mountain bicycle",
+                                500, ItemStatus.AVAILABLE, LocalDateTime.now());
 
-    Item camera = new Item(
-            0, owner.getId(), "Camera", "Digital camera",
-            300, ItemStatus.AVAILABLE, LocalDateTime.now()
-    );
+                Item camera = new Item(
+                                0, owner.getId(), "Camera", "Digital camera",
+                                300, ItemStatus.AVAILABLE, LocalDateTime.now());
 
-    int bicycleId = itemRepository.save(bicycle);
-    int cameraId = itemRepository.save(camera);
+                int bicycleId = itemRepository.save(bicycle);
+                int cameraId = itemRepository.save(camera);
 
-    LocalDateTime now = LocalDateTime.now();
+                LocalDateTime now = LocalDateTime.now();
 
-    Rental bicycleRental = new Rental(
-            0, bicycleId, renter.getId(),
-            now, now.plusDays(5), null, RentalStatus.ACTIVE
-    );
+                Rental bicycleRental = new Rental(
+                                0, bicycleId, renter.getId(),
+                                now, now.plusDays(5), null, RentalStatus.ACTIVE);
 
-    Rental cameraRental = new Rental(
-            0, cameraId, renter.getId(),
-            now, now.plusDays(2), null, RentalStatus.ACTIVE
-    );
+                Rental cameraRental = new Rental(
+                                0, cameraId, renter.getId(),
+                                now, now.plusDays(2), null, RentalStatus.ACTIVE);
 
-    rentalRepository.save(bicycleRental);
-    rentalRepository.save(cameraRental);
+                rentalRepository.save(bicycleRental);
+                rentalRepository.save(cameraRental);
 
-    List<Rental> rentals =
-            rentalRepository.findAllActiveByOwnerId(owner.getId());
+                List<Rental> rentals = rentalRepository.findAllActiveByOwnerId(owner.getId());
 
-    assertEquals(2, rentals.size());
+                assertEquals(2, rentals.size());
 
-    assertEquals(cameraId, rentals.get(0).getItemId());
-    assertEquals(bicycleId, rentals.get(1).getItemId());
-}
+                assertEquals(cameraId, rentals.get(0).getItemId());
+                assertEquals(bicycleId, rentals.get(1).getItemId());
+        }
 
+        @Test
+        void shouldFindActiveRentalDetailsByOwnerId() throws SQLException {
+
+                UserRepository userRepository = new UserRepository(databaseConnection);
+                ItemRepository itemRepository = new ItemRepository(databaseConnection);
+
+                User owner = new User(0, "George", LocalDateTime.now());
+                userRepository.save(owner);
+                owner = userRepository.findByUsername("George");
+
+                User renter = new User(0, "Peter", LocalDateTime.now());
+                userRepository.save(renter);
+                renter = userRepository.findByUsername("Peter");
+
+                Item bicycle = new Item(
+                                0, owner.getId(), "Bicycle", "Mountain bicycle",
+                                500, ItemStatus.AVAILABLE, LocalDateTime.now());
+
+                int itemId = itemRepository.save(bicycle);
+
+                LocalDateTime startTime = LocalDateTime.now();
+                LocalDateTime dueDate = startTime.plusDays(3);
+
+                Rental rental = new Rental(
+                                0, itemId, renter.getId(),
+                                startTime, dueDate, null, RentalStatus.ACTIVE);
+
+                int rentalId = rentalRepository.save(rental);
+
+                List<RentalDetails> details = rentalRepository.findAllActiveRentalDetailsByOwnerId(owner.getId());
+
+                assertEquals(1, details.size());
+
+                RentalDetails result = details.get(0);
+
+                assertEquals(rentalId, result.getRentalId());
+                assertEquals("Bicycle", result.getItemName());
+                assertEquals("Peter", result.getRenterUsername());
+                assertEquals(dueDate, result.getDueDate());
+                assertEquals(RentalStatus.ACTIVE, result.getStatus());
+        }
 }
