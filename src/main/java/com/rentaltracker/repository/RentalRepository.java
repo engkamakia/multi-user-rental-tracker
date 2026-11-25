@@ -15,6 +15,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.rentaltracker.domain.RentalDetails;
+
 public class RentalRepository {
 
     private final DatabaseConnection databaseConnection;
@@ -226,5 +228,26 @@ public class RentalRepository {
         }
 
         return rentals;
+    }
+
+    public List<RentalDetails> findAllActiveRentalDetailsByOwnerId(int ownerId)
+            throws SQLException {
+
+        String sql = """
+                SELECT
+                    rentals.rental_id,
+                    listed_items.item_name,
+                    users.username,
+                    rentals.due_date,
+                    rentals.status
+                FROM rentals
+                JOIN listed_items
+                    ON rentals.item_id = listed_items.item_id
+                JOIN users
+                    ON rentals.renter_id = users.id
+                WHERE listed_items.owner_id = ?
+                AND rentals.status = 'ACTIVE'
+                ORDER BY rentals.due_date ASC
+                """;
     }
 }
