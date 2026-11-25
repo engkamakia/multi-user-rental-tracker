@@ -397,5 +397,14 @@ class RentalRepositoryTest {
                 assertEquals("Peter", result.getRenterUsername());
                 assertEquals(dueDate, result.getDueDate());
                 assertEquals(RentalStatus.ACTIVE, result.getStatus());
+
+                User anotherOwner = new User(0, "James", LocalDateTime.now());
+                userRepository.save(anotherOwner);
+                anotherOwner = userRepository.findByUsername("James");
+
+                List<RentalDetails> otherDetails = rentalRepository.findAllActiveRentalDetailsByOwnerId(
+                                anotherOwner.getId());
+
+                assertTrue(otherDetails.isEmpty());
         }
 }
