@@ -8,6 +8,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
+import com.rentaltracker.exception.DatabaseConnectionException;
+
 public class DatabaseConnection {
 
     private final String url;
@@ -20,15 +22,32 @@ public class DatabaseConnection {
         this.url = url;
     }
 
-    public Connection connect() throws SQLException {
+    public Connection connect() {
 
-        Connection connection = DriverManager.getConnection(url);
+        Connection connection = null;
 
-        try (Statement statement = connection.createStatement()) {
-            statement.execute("PRAGMA foreign_keys = ON");
+        try {
+            connection = DriverManager.getConnection(url);
+
+            try (Statement statement = connection.createStatement()) {
+                statement.execute("PRAGMA foreign_keys = ON");
+            }
+
+            return connection;
+
+        } catch (SQLException e) {
+
+            if (connection != null) {
+                try {
+                    connection.close();
+                } catch (SQLException closeException) {
+                    e.addSuppressed(closeException);
+                }
+            }
+
+            throw new DatabaseConnectionException(
+                    "Unable to connect to the database.", e);
         }
-
-        return connection;
     }
 
     public void initializeDatabase() throws SQLException, IOException {
