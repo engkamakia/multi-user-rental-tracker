@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,6 +24,8 @@ import com.rentaltracker.domain.Rental;
 import com.rentaltracker.domain.RentalDetails;
 import com.rentaltracker.domain.RentalStatus;
 import com.rentaltracker.domain.User;
+import com.rentaltracker.exception.DataMappingException;
+import com.rentaltracker.exception.RecordNotFoundException;
 import com.rentaltracker.infrastructure.DatabaseConnection;
 
 class RentalRepositoryTest {
@@ -137,6 +141,154 @@ class RentalRepositoryTest {
                 assertEquals(renter.getId(), foundRental.getRenterId());
                 assertEquals(RentalStatus.ACTIVE, foundRental.getStatus());
                 assertNull(foundRental.getReturnedAt());
+        }
+
+        @Test
+        void shouldThrowDataMappingExceptionWhenStartTimeIsInvalid() throws SQLException {
+
+                UserRepository userRepository = new UserRepository(databaseConnection);
+                ItemRepository itemRepository = new ItemRepository(databaseConnection);
+
+                User owner = new User(0, "owner", LocalDateTime.now());
+                userRepository.save(owner);
+
+                User renter = new User(0, "renter", LocalDateTime.now());
+                userRepository.save(renter);
+
+                User savedOwner = userRepository.findByUsername("owner");
+                User savedRenter = userRepository.findByUsername("renter");
+
+                Item item = new Item(
+                                0,
+                                savedOwner.getId(),
+                                "Laptop",
+                                "Test laptop",
+                                1000.0,
+                                ItemStatus.AVAILABLE,
+                                LocalDateTime.now());
+
+                int itemId = itemRepository.save(item);
+
+                String sql = """
+                                INSERT INTO rentals
+                                (item_id, renter_id, start_time, due_date, status)
+                                VALUES (?, ?, ?, ?, ?)
+                                """;
+
+                try (Connection connection = databaseConnection.connect();
+                                PreparedStatement statement = connection.prepareStatement(sql)) {
+
+                        statement.setInt(1, itemId);
+                        statement.setInt(2, savedRenter.getId());
+                        statement.setString(3, "invalid-date");
+                        statement.setString(4, LocalDateTime.now().plusDays(5).toString());
+                        statement.setString(5, "ACTIVE");
+
+                        statement.executeUpdate();
+                }
+
+                assertThrows(
+                                DataMappingException.class,
+                                () -> rentalRepository.findById(1));
+        }
+
+        @Test
+        void shouldThrowDataMappingExceptionWhenDueDateIsInvalid() throws SQLException {
+
+                UserRepository userRepository = new UserRepository(databaseConnection);
+                ItemRepository itemRepository = new ItemRepository(databaseConnection);
+
+                User owner = new User(0, "owner", LocalDateTime.now());
+                userRepository.save(owner);
+
+                User renter = new User(0, "renter", LocalDateTime.now());
+                userRepository.save(renter);
+
+                User savedOwner = userRepository.findByUsername("owner");
+                User savedRenter = userRepository.findByUsername("renter");
+
+                Item item = new Item(
+                                0,
+                                savedOwner.getId(),
+                                "Laptop",
+                                "Test laptop",
+                                1000.0,
+                                ItemStatus.AVAILABLE,
+                                LocalDateTime.now());
+
+                int itemId = itemRepository.save(item);
+
+                String sql = """
+                                INSERT INTO rentals
+                                (item_id, renter_id, start_time, due_date, status)
+                                VALUES (?, ?, ?, ?, ?)
+                                """;
+
+                try (Connection connection = databaseConnection.connect();
+                                PreparedStatement statement = connection.prepareStatement(sql)) {
+
+                        statement.setInt(1, itemId);
+                        statement.setInt(2, savedRenter.getId());
+                        statement.setString(3, LocalDateTime.now().toString());
+                        statement.setString(4, "invalid-date");
+                        statement.setString(5, "ACTIVE");
+
+                        statement.executeUpdate();
+                }
+
+                assertThrows(
+                                DataMappingException.class,
+                                () -> rentalRepository.findById(1));
+        }
+
+        @Test
+        void shouldThrowDataMappingExceptionWhenReturnedAtIsInvalid() throws SQLException {
+
+                UserRepository userRepository = new UserRepository(databaseConnection);
+                ItemRepository itemRepository = new ItemRepository(databaseConnection);
+
+                User owner = new User(0, "owner", LocalDateTime.now());
+                userRepository.save(owner);
+
+                User renter = new User(0, "renter", LocalDateTime.now());
+                userRepository.save(renter);
+
+                User savedOwner = userRepository.findByUsername("owner");
+                User savedRenter = userRepository.findByUsername("renter");
+
+                Item item = new Item(
+                                0,
+                                savedOwner.getId(),
+                                "Laptop",
+                                "Test laptop",
+                                1000.0,
+                                ItemStatus.AVAILABLE,
+                                LocalDateTime.now());
+
+                int itemId = itemRepository.save(item);
+
+                String sql = """
+                                INSERT INTO rentals
+                                (item_id, renter_id, start_time, due_date, returned_at, status)
+                                VALUES (?, ?, ?, ?, ?, ?)
+                                """;
+
+                try (Connection connection = databaseConnection.connect();
+                                PreparedStatement statement = connection.prepareStatement(sql)) {
+
+                        statement.setInt(1, itemId);
+                        statement.setInt(2, savedRenter.getId());
+                        statement.setString(3, LocalDateTime.now().toString());
+                        statement.setString(4, LocalDateTime.now().plusDays(5).toString());
+                        statement.setString(5, "invalid-date");
+                        statement.setString(6, "CLOSED");
+
+                        statement.executeUpdate();
+                }
+
+                assertThrows(
+                                DataMappingException.class,
+                                () -> rentalRepository.findById(1));
         }
 
         @Test
@@ -261,7 +413,7 @@ class RentalRepositoryTest {
         @Test
         void shouldThrowExceptionWhenClosingNonExistentRental() {
 
-                assertThrows(SQLException.class, () -> {
+                assertThrows(RecordNotFoundException.class, () -> {
                         rentalRepository.closeRental(999);
                 });
         }
@@ -407,4 +559,158 @@ class RentalRepositoryTest {
 
                 assertTrue(otherDetails.isEmpty());
         }
+
+        // Tests for invalid dates in findActiveByItemId()
+
+        @Test
+        void shouldThrowDataMappingExceptionWhenActiveRentalStartTimeIsInvalid()
+                        throws SQLException {
+
+                int[] ids = insertRentalWithDates(
+                                "invalid-date",
+                                LocalDateTime.now().plusDays(5).toString(),
+                                null);
+
+                assertThrows(
+                                DataMappingException.class,
+                                () -> rentalRepository.findActiveByItemId(ids[1]));
+        }
+
+        @Test
+        void shouldThrowDataMappingExceptionWhenActiveRentalDueDateIsInvalid()
+                        throws SQLException {
+
+                int[] ids = insertRentalWithDates(
+                                LocalDateTime.now().toString(),
+                                "invalid-date",
+                                null);
+
+                assertThrows(
+                                DataMappingException.class,
+                                () -> rentalRepository.findActiveByItemId(ids[1]));
+        }
+
+        @Test
+        void shouldThrowDataMappingExceptionWhenActiveRentalReturnedAtIsInvalid()
+                        throws SQLException {
+
+                int[] ids = insertRentalWithDates(
+                                LocalDateTime.now().toString(),
+                                LocalDateTime.now().plusDays(5).toString(),
+                                "invalid-date");
+
+                assertThrows(
+                                DataMappingException.class,
+                                () -> rentalRepository.findActiveByItemId(ids[1]));
+        }
+
+        // Tests for invalid dates in findAllActiveByOwnerId()
+
+        @Test
+        void shouldThrowDataMappingExceptionWhenOwnerRentalStartTimeIsInvalid()
+                        throws SQLException {
+
+                int[] ids = insertRentalWithDates(
+                                "invalid-date",
+                                LocalDateTime.now().plusDays(5).toString(),
+                                null);
+
+                assertThrows(
+                                DataMappingException.class,
+                                () -> rentalRepository.findAllActiveByOwnerId(ids[0]));
+        }
+
+        @Test
+        void shouldThrowDataMappingExceptionWhenOwnerRentalDueDateIsInvalid()
+                        throws SQLException {
+
+                int[] ids = insertRentalWithDates(
+                                LocalDateTime.now().toString(),
+                                "invalid-date",
+                                null);
+
+                assertThrows(
+                                DataMappingException.class,
+                                () -> rentalRepository.findAllActiveByOwnerId(ids[0]));
+        }
+
+        @Test
+        void shouldThrowDataMappingExceptionWhenOwnerRentalReturnedAtIsInvalid()
+                        throws SQLException {
+
+                int[] ids = insertRentalWithDates(
+                                LocalDateTime.now().toString(),
+                                LocalDateTime.now().plusDays(5).toString(),
+                                "invalid-date");
+
+                assertThrows(
+                                DataMappingException.class,
+                                () -> rentalRepository.findAllActiveByOwnerId(ids[0]));
+        }
+
+        // Test for invalid due date in findAllActiveRentalDetailsByOwnerId()
+
+        @Test
+        void shouldThrowDataMappingExceptionWhenRentalDetailsDueDateIsInvalid()
+                        throws SQLException {
+
+                int[] ids = insertRentalWithDates(
+                                LocalDateTime.now().toString(),
+                                "invalid-date",
+                                null);
+
+                assertThrows(
+                                DataMappingException.class,
+                                () -> rentalRepository.findAllActiveRentalDetailsByOwnerId(ids[0]));
+        }
+
+        // Helper method used by the seven tests above
+
+        private int[] insertRentalWithDates(
+                        String startTime,
+                        String dueDate,
+                        String returnedAt) throws SQLException {
+
+                UserRepository userRepository = new UserRepository(databaseConnection);
+
+                ItemRepository itemRepository = new ItemRepository(databaseConnection);
+
+                userRepository.save(new User(0, "MappingOwner", null));
+                userRepository.save(new User(0, "MappingRenter", null));
+
+                User owner = userRepository.findByUsername("MappingOwner");
+                User renter = userRepository.findByUsername("MappingRenter");
+
+                Item item = new Item(
+                                0,
+                                owner.getId(),
+                                "Test item",
+                                "Test description",
+                                500.0,
+                                ItemStatus.AVAILABLE,
+                                LocalDateTime.now());
+
+                int itemId = itemRepository.save(item);
+
+                String sql = """
+                                INSERT INTO rentals
+                                (item_id, renter_id, start_time, due_date, returned_at, status)
+                                VALUES (?, ?, ?, ?, ?, 'ACTIVE')
+                                """;
+
+                try (Connection connection = databaseConnection.connect();
+                                PreparedStatement statement = connection.prepareStatement(sql)) {
+
+                        statement.setInt(1, itemId);
+                        statement.setInt(2, renter.getId());
+                        statement.setString(3, startTime);
+                        statement.setString(4, dueDate);
+                        statement.setString(5, returnedAt);
+
+                        statement.executeUpdate();
+                }
+
+                return new int[] { owner.getId(), itemId };
+        }
+
 }

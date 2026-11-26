@@ -10,6 +10,10 @@ import java.sql.SQLException;
 import java.sql.ResultSet;
 import java.time.LocalDateTime;
 
+import com.rentaltracker.exception.DataMappingException;
+import com.rentaltracker.exception.DatabaseConstraintException;
+import com.rentaltracker.exception.DatabaseOperationException;
+
 public class UserRepository {
 
     private final DatabaseConnection databaseConnection;
@@ -18,16 +22,26 @@ public class UserRepository {
         this.databaseConnection = databaseConnection;
     }
 
-    public void save(User user) throws SQLException {
-
+    public void save(User user) {
         String sql = "INSERT INTO users (username) VALUES (?)";
 
         try (Connection connection = databaseConnection.connect();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, user.getUsername());
-
             statement.executeUpdate();
+
+        } catch (SQLException e) {
+
+            if (e.getErrorCode() == 19) {
+                throw new DatabaseConstraintException(
+                        "Username already exists.",
+                        e);
+            }
+
+            throw new DatabaseOperationException(
+                    "Failed to save user.",
+                    e);
         }
     }
 
@@ -48,8 +62,16 @@ public class UserRepository {
                     String foundUsername = resultSet.getString("username");
 
                     String createdAtText = resultSet.getString("created_at");
-                    LocalDateTime createdAt = LocalDateTime.parse(
-                            createdAtText.replace(" ", "T"));
+                    LocalDateTime createdAt;
+
+                    try {
+                        createdAt = LocalDateTime.parse(
+                                createdAtText.replace(" ", "T"));
+                    } catch (java.time.format.DateTimeParseException e) {
+                        throw new DataMappingException(
+                                "Invalid user creation date in database.",
+                                e);
+                    }
 
                     return new User(id, foundUsername, createdAt);
                 }
@@ -75,8 +97,16 @@ public class UserRepository {
                     String username = resultSet.getString("username");
 
                     String createdAtText = resultSet.getString("created_at");
-                    LocalDateTime createdAt = LocalDateTime.parse(
-                            createdAtText.replace(" ", "T"));
+                    LocalDateTime createdAt;
+
+                    try {
+                        createdAt = LocalDateTime.parse(
+                                createdAtText.replace(" ", "T"));
+                    } catch (java.time.format.DateTimeParseException e) {
+                        throw new DataMappingException(
+                                "Invalid user creation date in database.",
+                                e);
+                    }
 
                     return new User(id, username, createdAt);
                 }

@@ -12,6 +12,8 @@ import java.sql.SQLException;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.rentaltracker.domain.User;
+import com.rentaltracker.exception.DataMappingException;
+import com.rentaltracker.exception.DatabaseConstraintException;
 
 import java.sql.Connection;
 import java.sql.Statement;
@@ -34,7 +36,7 @@ class UserRepositoryTest {
         databaseConnection.initializeDatabase();
 
         userRepository = new UserRepository(databaseConnection);
-       
+
     }
 
     @Test
@@ -82,15 +84,46 @@ class UserRepositoryTest {
     }
 
     @Test
-void shouldEnableForeignKeyEnforcement() throws SQLException {
+    void shouldEnableForeignKeyEnforcement() throws SQLException {
 
-    try (Connection connection = databaseConnection.connect();
-         Statement statement = connection.createStatement()) {
+        try (Connection connection = databaseConnection.connect();
+                Statement statement = connection.createStatement()) {
 
-        var resultSet = statement.executeQuery("PRAGMA foreign_keys");
+            var resultSet = statement.executeQuery("PRAGMA foreign_keys");
 
-        assertTrue(resultSet.next());
-        assertEquals(1, resultSet.getInt(1));
+            assertTrue(resultSet.next());
+            assertEquals(1, resultSet.getInt(1));
+        }
     }
-}
+
+    @Test
+    void shouldThrowExceptionWhenUsernameAlreadyExists() throws SQLException {
+        User user1 = new User(0, "george", null);
+        User user2 = new User(0, "george", null);
+
+        userRepository.save(user1);
+
+        assertThrows(
+                DatabaseConstraintException.class,
+                () -> userRepository.save(user2));
+    }
+
+    @Test
+    void shouldThrowDataMappingExceptionWhenCreatedAtIsInvalid() throws SQLException {
+
+        User user = new User(0, "George", null);
+
+        userRepository.save(user);
+
+        try (Connection connection = databaseConnection.connect();
+                Statement statement = connection.createStatement()) {
+
+            statement.executeUpdate(
+                    "UPDATE users SET created_at = 'invalid-date' WHERE username = 'George'");
+        }
+
+        assertThrows(
+                DataMappingException.class,
+                () -> userRepository.findByUsername("George"));
+    }
 }

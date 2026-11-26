@@ -10,76 +10,105 @@ import java.util.List;
 
 import com.rentaltracker.domain.Item;
 import com.rentaltracker.domain.ItemStatus;
+import com.rentaltracker.exception.DataMappingException;
+import com.rentaltracker.exception.DatabaseConstraintException;
+import com.rentaltracker.exception.DatabaseOperationException;
+import com.rentaltracker.exception.RecordNotFoundException;
 import com.rentaltracker.infrastructure.DatabaseConnection;
 
 public class ItemRepository {
 
     private final DatabaseConnection databaseConnection;
 
-<span class="fc" id="L19">    public ItemRepository(DatabaseConnection databaseConnection) {</span>
-<span class="fc" id="L20">        this.databaseConnection = databaseConnection;</span>
-<span class="fc" id="L21">    }</span>
+<span class="fc" id="L23">    public ItemRepository(DatabaseConnection databaseConnection) {</span>
+<span class="fc" id="L24">        this.databaseConnection = databaseConnection;</span>
+<span class="fc" id="L25">    }</span>
 
-    public int save(Item item) throws SQLException {
-
-<span class="fc" id="L25">        String sql = &quot;&quot;&quot;</span>
+    public int save(Item item) {
+<span class="fc" id="L28">        String sql = &quot;&quot;&quot;</span>
                 INSERT INTO listed_items
                 (owner_id, item_name, description, cost_per_day, status)
                 VALUES (?, ?, ?, ?, ?)
                 &quot;&quot;&quot;;
 
-<span class="fc" id="L31">        try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L32">                PreparedStatement statement = connection.prepareStatement(</span>
+<span class="fc" id="L34">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L35">                PreparedStatement statement = connection.prepareStatement(</span>
                         sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
 
-<span class="fc" id="L35">            statement.setInt(1, item.getOwnerId());</span>
-<span class="fc" id="L36">            statement.setString(2, item.getName());</span>
-<span class="fc" id="L37">            statement.setString(3, item.getDescription());</span>
-<span class="fc" id="L38">            statement.setDouble(4, item.getCostPerDay());</span>
-<span class="fc" id="L39">            statement.setString(5, item.getStatus().name());</span>
+<span class="fc" id="L38">            statement.setInt(1, item.getOwnerId());</span>
+<span class="fc" id="L39">            statement.setString(2, item.getName());</span>
+<span class="fc" id="L40">            statement.setString(3, item.getDescription());</span>
+<span class="fc" id="L41">            statement.setDouble(4, item.getCostPerDay());</span>
+<span class="fc" id="L42">            statement.setString(5, item.getStatus().name());</span>
 
-<span class="fc" id="L41">            statement.executeUpdate();</span>
+<span class="fc" id="L44">            statement.executeUpdate();</span>
 
-<span class="fc" id="L43">            try (ResultSet resultSet = statement.getGeneratedKeys()) {</span>
-
-<span class="pc bpc" id="L45" title="1 of 2 branches missed.">                if (resultSet.next()) {</span>
-<span class="fc" id="L46">                    return resultSet.getInt(1);</span>
+<span class="fc" id="L46">            try (ResultSet resultSet = statement.getGeneratedKeys()) {</span>
+<span class="pc bpc" id="L47" title="1 of 2 branches missed.">                if (resultSet.next()) {</span>
+<span class="fc" id="L48">                    return resultSet.getInt(1);</span>
                 }
-<span class="pc bpc" id="L48" title="1 of 2 branches missed.">            }</span>
-<span class="pc bpc" id="L49" title="2 of 4 branches missed.">        }</span>
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">            }</span>
 
-<span class="nc" id="L51">        throw new SQLException(&quot;Failed to save item: no ID was generated.&quot;);</span>
+<span class="pc bpc" id="L52" title="2 of 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">            if (e.getErrorCode() == 19) {</span>
+<span class="fc" id="L54">                throw new DatabaseConstraintException(</span>
+                        &quot;Cannot save item because its owner does not exist or a database constraint was violated.&quot;,
+                        e);
+            }
 
+<span class="nc" id="L59">            throw new DatabaseOperationException(</span>
+                    &quot;Failed to save item.&quot;,
+                    e);
+<span class="nc" id="L62">        }</span>
+
+<span class="nc" id="L64">        throw new DatabaseOperationException(</span>
+                &quot;Failed to save item: no ID was generated.&quot;,
+                new SQLException(&quot;No generated ID was returned.&quot;));
     }
 
     public Item findById(int id) throws SQLException {
 
-<span class="fc" id="L57">        String sql = &quot;SELECT * FROM listed_items WHERE item_id = ?&quot;;</span>
+<span class="fc" id="L71">        String sql = &quot;SELECT * FROM listed_items WHERE item_id = ?&quot;;</span>
 
-<span class="fc" id="L59">        try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L60">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L73">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L74">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="fc" id="L62">            statement.setInt(1, id);</span>
+<span class="fc" id="L76">            statement.setInt(1, id);</span>
 
-<span class="fc" id="L64">            try (ResultSet resultSet = statement.executeQuery()) {</span>
+<span class="fc" id="L78">            try (ResultSet resultSet = statement.executeQuery()) {</span>
 
-<span class="fc bfc" id="L66" title="All 2 branches covered.">                if (resultSet.next()) {</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">                if (resultSet.next()) {</span>
 
-<span class="fc" id="L68">                    int itemId = resultSet.getInt(&quot;item_id&quot;);</span>
-<span class="fc" id="L69">                    int ownerId = resultSet.getInt(&quot;owner_id&quot;);</span>
-<span class="fc" id="L70">                    String name = resultSet.getString(&quot;item_name&quot;);</span>
-<span class="fc" id="L71">                    String description = resultSet.getString(&quot;description&quot;);</span>
-<span class="fc" id="L72">                    double costPerDay = resultSet.getDouble(&quot;cost_per_day&quot;);</span>
+<span class="fc" id="L82">                    int itemId = resultSet.getInt(&quot;item_id&quot;);</span>
+<span class="fc" id="L83">                    int ownerId = resultSet.getInt(&quot;owner_id&quot;);</span>
+<span class="fc" id="L84">                    String name = resultSet.getString(&quot;item_name&quot;);</span>
+<span class="fc" id="L85">                    String description = resultSet.getString(&quot;description&quot;);</span>
+<span class="fc" id="L86">                    double costPerDay = resultSet.getDouble(&quot;cost_per_day&quot;);</span>
 
-<span class="fc" id="L74">                    ItemStatus status = ItemStatus.valueOf(</span>
-<span class="fc" id="L75">                            resultSet.getString(&quot;status&quot;));</span>
+                    ItemStatus status;
 
-<span class="fc" id="L77">                    String createdAtText = resultSet.getString(&quot;created_at&quot;);</span>
+                    try {
+<span class="fc" id="L91">                        status = ItemStatus.valueOf(resultSet.getString(&quot;status&quot;));</span>
+<span class="fc" id="L92">                    } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L93">                        throw new DataMappingException(</span>
+                                &quot;Invalid item status in database.&quot;,
+                                e);
+<span class="fc" id="L96">                    }</span>
 
-<span class="fc" id="L79">                    LocalDateTime createdAt = LocalDateTime.parse(</span>
-<span class="fc" id="L80">                            createdAtText.replace(&quot; &quot;, &quot;T&quot;));</span>
+<span class="fc" id="L98">                    String createdAtText = resultSet.getString(&quot;created_at&quot;);</span>
 
-<span class="fc" id="L82">                    return new Item(</span>
+                    LocalDateTime createdAt;
+
+                    try {
+<span class="fc" id="L103">                        createdAt = LocalDateTime.parse(</span>
+<span class="fc" id="L104">                                createdAtText.replace(&quot; &quot;, &quot;T&quot;));</span>
+<span class="nc" id="L105">                    } catch (java.time.format.DateTimeParseException e) {</span>
+<span class="nc" id="L106">                        throw new DataMappingException(</span>
+                                &quot;Invalid item creation date in database.&quot;,
+                                e);
+<span class="fc" id="L109">                    }</span>
+
+<span class="fc" id="L111">                    return new Item(</span>
                             itemId,
                             ownerId,
                             name,
@@ -88,42 +117,57 @@ public class ItemRepository {
                             status,
                             createdAt);
                 }
-<span class="pc bpc" id="L91" title="1 of 2 branches missed.">            }</span>
-<span class="pc bpc" id="L92" title="2 of 4 branches missed.">        }</span>
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">            }</span>
+<span class="pc bpc" id="L121" title="2 of 4 branches missed.">        }</span>
 
-<span class="fc" id="L94">        return null;</span>
+<span class="fc" id="L123">        return null;</span>
     }
 
     public List&lt;Item&gt; findAllByOwnerId(int ownerId) throws SQLException {
 
-<span class="fc" id="L99">        List&lt;Item&gt; items = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L128">        List&lt;Item&gt; items = new ArrayList&lt;&gt;();</span>
 
-<span class="fc" id="L101">        String sql = &quot;SELECT * FROM listed_items WHERE owner_id = ?&quot;;</span>
+<span class="fc" id="L130">        String sql = &quot;SELECT * FROM listed_items WHERE owner_id = ?&quot;;</span>
 
-<span class="fc" id="L103">        try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L104">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L132">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L133">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="fc" id="L106">            statement.setInt(1, ownerId);</span>
+<span class="fc" id="L135">            statement.setInt(1, ownerId);</span>
 
-<span class="fc" id="L108">            try (ResultSet resultSet = statement.executeQuery()) {</span>
+<span class="fc" id="L137">            try (ResultSet resultSet = statement.executeQuery()) {</span>
 
-<span class="fc bfc" id="L110" title="All 2 branches covered.">                while (resultSet.next()) {</span>
+<span class="fc bfc" id="L139" title="All 2 branches covered.">                while (resultSet.next()) {</span>
 
-<span class="fc" id="L112">                    int itemId = resultSet.getInt(&quot;item_id&quot;);</span>
-<span class="fc" id="L113">                    int itemOwnerId = resultSet.getInt(&quot;owner_id&quot;);</span>
-<span class="fc" id="L114">                    String name = resultSet.getString(&quot;item_name&quot;);</span>
-<span class="fc" id="L115">                    String description = resultSet.getString(&quot;description&quot;);</span>
-<span class="fc" id="L116">                    double costPerDay = resultSet.getDouble(&quot;cost_per_day&quot;);</span>
+<span class="fc" id="L141">                    int itemId = resultSet.getInt(&quot;item_id&quot;);</span>
+<span class="fc" id="L142">                    int itemOwnerId = resultSet.getInt(&quot;owner_id&quot;);</span>
+<span class="fc" id="L143">                    String name = resultSet.getString(&quot;item_name&quot;);</span>
+<span class="fc" id="L144">                    String description = resultSet.getString(&quot;description&quot;);</span>
+<span class="fc" id="L145">                    double costPerDay = resultSet.getDouble(&quot;cost_per_day&quot;);</span>
 
-<span class="fc" id="L118">                    ItemStatus status = ItemStatus.valueOf(</span>
-<span class="fc" id="L119">                            resultSet.getString(&quot;status&quot;));</span>
+                    ItemStatus status;
 
-<span class="fc" id="L121">                    String createdAtText = resultSet.getString(&quot;created_at&quot;);</span>
+                    try {
+<span class="fc" id="L150">                        status = ItemStatus.valueOf(resultSet.getString(&quot;status&quot;));</span>
+<span class="nc" id="L151">                    } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L152">                        throw new DataMappingException(</span>
+                                &quot;Invalid item status in database.&quot;,
+                                e);
+<span class="fc" id="L155">                    }</span>
 
-<span class="fc" id="L123">                    LocalDateTime createdAt = LocalDateTime.parse(</span>
-<span class="fc" id="L124">                            createdAtText.replace(&quot; &quot;, &quot;T&quot;));</span>
+<span class="fc" id="L157">                    String createdAtText = resultSet.getString(&quot;created_at&quot;);</span>
 
-<span class="fc" id="L126">                    Item item = new Item(</span>
+                    LocalDateTime createdAt;
+
+                    try {
+<span class="fc" id="L162">                        createdAt = LocalDateTime.parse(</span>
+<span class="fc" id="L163">                                createdAtText.replace(&quot; &quot;, &quot;T&quot;));</span>
+<span class="nc" id="L164">                    } catch (java.time.format.DateTimeParseException e) {</span>
+<span class="nc" id="L165">                        throw new DataMappingException(</span>
+                                &quot;Invalid item creation date in database.&quot;,
+                                e);
+<span class="fc" id="L168">                    }</span>
+
+<span class="fc" id="L170">                    Item item = new Item(</span>
                             itemId,
                             itemOwnerId,
                             name,
@@ -132,30 +176,31 @@ public class ItemRepository {
                             status,
                             createdAt);
 
-<span class="fc" id="L135">                    items.add(item);</span>
-<span class="fc" id="L136">                }</span>
+<span class="fc" id="L179">                    items.add(item);</span>
+<span class="fc" id="L180">                }</span>
             }
         }
 
-<span class="fc" id="L140">        return items;</span>
+<span class="fc" id="L184">        return items;</span>
     }
 
     public void updateStatus(int itemId, ItemStatus status) throws SQLException {
 
-<span class="fc" id="L145">        String sql = &quot;UPDATE listed_items SET status = ? WHERE item_id = ?&quot;;</span>
+<span class="fc" id="L189">        String sql = &quot;UPDATE listed_items SET status = ? WHERE item_id = ?&quot;;</span>
 
-<span class="fc" id="L147">        try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L148">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L191">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L192">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="fc" id="L150">            statement.setString(1, status.name());</span>
-<span class="fc" id="L151">            statement.setInt(2, itemId);</span>
+<span class="fc" id="L194">            statement.setString(1, status.name());</span>
+<span class="fc" id="L195">            statement.setInt(2, itemId);</span>
 
-<span class="fc" id="L153">            int rowsUpdated = statement.executeUpdate();</span>
+<span class="fc" id="L197">            int rowsUpdated = statement.executeUpdate();</span>
 
-<span class="fc bfc" id="L155" title="All 2 branches covered.">            if (rowsUpdated == 0) {</span>
-<span class="fc" id="L156">                throw new SQLException(&quot;Item not found with ID: &quot; + itemId);</span>
+<span class="fc bfc" id="L199" title="All 2 branches covered.">            if (rowsUpdated == 0) {</span>
+<span class="fc" id="L200">                throw new RecordNotFoundException(</span>
+                        &quot;Item not found with ID: &quot; + itemId);
             }
         }
-<span class="fc" id="L159">    }</span>
+<span class="fc" id="L204">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

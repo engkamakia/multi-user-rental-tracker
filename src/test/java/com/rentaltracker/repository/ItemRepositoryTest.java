@@ -8,6 +8,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -15,6 +17,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.rentaltracker.domain.Item;
 import com.rentaltracker.domain.ItemStatus;
 import com.rentaltracker.domain.User;
+import com.rentaltracker.exception.DataMappingException;
+import com.rentaltracker.exception.DatabaseConstraintException;
+import com.rentaltracker.exception.RecordNotFoundException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -90,7 +95,9 @@ class ItemRepositoryTest {
                 ItemStatus.AVAILABLE,
                 LocalDateTime.now());
 
-        assertThrows(SQLException.class, () -> itemRepository.save(item));
+        assertThrows(
+                DatabaseConstraintException.class,
+                () -> itemRepository.save(item));
     }
 
     @Test
@@ -179,6 +186,41 @@ class ItemRepositoryTest {
     @Test
     void shouldThrowExceptionWhenUpdatingNonExistentItem() {
 
-        assertThrows(SQLException.class, () -> itemRepository.updateStatus(999, ItemStatus.RENTED));
+        assertThrows(
+                RecordNotFoundException.class,
+                () -> itemRepository.updateStatus(999, ItemStatus.AVAILABLE));
+    }
+
+    @Test
+    void shouldThrowDataMappingExceptionWhenItemStatusIsInvalid() throws SQLException {
+        
+        UserRepository userRepository = new UserRepository(databaseConnection);
+        // Create a valid user first
+        User user = new User(0, "george", null);
+        userRepository.save(user);
+
+        // Get the user's database ID
+        User savedUser = userRepository.findByUsername("george");
+
+        // Insert an item with an invalid status directly into the database
+        try (Connection connection = databaseConnection.connect();
+                PreparedStatement statement = connection.prepareStatement("""
+                        INSERT INTO listed_items
+                        (owner_id, item_name, description, cost_per_day, status)
+                        VALUES (?, ?, ?, ?, ?)
+                        """)) {
+
+            statement.setInt(1, savedUser.getId());
+            statement.setString(2, "Camera");
+            statement.setString(3, "Digital camera");
+            statement.setDouble(4, 500);
+            statement.setString(5, "BROKEN");
+
+            statement.executeUpdate();
+        }
+
+        assertThrows(
+                DataMappingException.class,
+                () -> itemRepository.findById(1));
     }
 }

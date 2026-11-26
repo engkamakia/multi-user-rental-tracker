@@ -10,6 +10,10 @@ import java.util.List;
 
 import com.rentaltracker.domain.Item;
 import com.rentaltracker.domain.ItemStatus;
+import com.rentaltracker.exception.DataMappingException;
+import com.rentaltracker.exception.DatabaseConstraintException;
+import com.rentaltracker.exception.DatabaseOperationException;
+import com.rentaltracker.exception.RecordNotFoundException;
 import com.rentaltracker.infrastructure.DatabaseConnection;
 
 public class ItemRepository {
@@ -20,8 +24,7 @@ public class ItemRepository {
         this.databaseConnection = databaseConnection;
     }
 
-    public int save(Item item) throws SQLException {
-
+    public int save(Item item) {
         String sql = """
                 INSERT INTO listed_items
                 (owner_id, item_name, description, cost_per_day, status)
@@ -41,15 +44,26 @@ public class ItemRepository {
             statement.executeUpdate();
 
             try (ResultSet resultSet = statement.getGeneratedKeys()) {
-
                 if (resultSet.next()) {
                     return resultSet.getInt(1);
                 }
             }
+
+        } catch (SQLException e) {
+            if (e.getErrorCode() == 19) {
+                throw new DatabaseConstraintException(
+                        "Cannot save item because its owner does not exist or a database constraint was violated.",
+                        e);
+            }
+
+            throw new DatabaseOperationException(
+                    "Failed to save item.",
+                    e);
         }
 
-        throw new SQLException("Failed to save item: no ID was generated.");
-
+        throw new DatabaseOperationException(
+                "Failed to save item: no ID was generated.",
+                new SQLException("No generated ID was returned."));
     }
 
     public Item findById(int id) throws SQLException {
@@ -71,13 +85,28 @@ public class ItemRepository {
                     String description = resultSet.getString("description");
                     double costPerDay = resultSet.getDouble("cost_per_day");
 
-                    ItemStatus status = ItemStatus.valueOf(
-                            resultSet.getString("status"));
+                    ItemStatus status;
+
+                    try {
+                        status = ItemStatus.valueOf(resultSet.getString("status"));
+                    } catch (IllegalArgumentException e) {
+                        throw new DataMappingException(
+                                "Invalid item status in database.",
+                                e);
+                    }
 
                     String createdAtText = resultSet.getString("created_at");
 
-                    LocalDateTime createdAt = LocalDateTime.parse(
-                            createdAtText.replace(" ", "T"));
+                    LocalDateTime createdAt;
+
+                    try {
+                        createdAt = LocalDateTime.parse(
+                                createdAtText.replace(" ", "T"));
+                    } catch (java.time.format.DateTimeParseException e) {
+                        throw new DataMappingException(
+                                "Invalid item creation date in database.",
+                                e);
+                    }
 
                     return new Item(
                             itemId,
@@ -115,13 +144,28 @@ public class ItemRepository {
                     String description = resultSet.getString("description");
                     double costPerDay = resultSet.getDouble("cost_per_day");
 
-                    ItemStatus status = ItemStatus.valueOf(
-                            resultSet.getString("status"));
+                    ItemStatus status;
+
+                    try {
+                        status = ItemStatus.valueOf(resultSet.getString("status"));
+                    } catch (IllegalArgumentException e) {
+                        throw new DataMappingException(
+                                "Invalid item status in database.",
+                                e);
+                    }
 
                     String createdAtText = resultSet.getString("created_at");
 
-                    LocalDateTime createdAt = LocalDateTime.parse(
-                            createdAtText.replace(" ", "T"));
+                    LocalDateTime createdAt;
+
+                    try {
+                        createdAt = LocalDateTime.parse(
+                                createdAtText.replace(" ", "T"));
+                    } catch (java.time.format.DateTimeParseException e) {
+                        throw new DataMappingException(
+                                "Invalid item creation date in database.",
+                                e);
+                    }
 
                     Item item = new Item(
                             itemId,
@@ -153,7 +197,8 @@ public class ItemRepository {
             int rowsUpdated = statement.executeUpdate();
 
             if (rowsUpdated == 0) {
-                throw new SQLException("Item not found with ID: " + itemId);
+                throw new RecordNotFoundException(
+                        "Item not found with ID: " + itemId);
             }
         }
     }

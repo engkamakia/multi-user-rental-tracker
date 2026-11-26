@@ -8,51 +8,70 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
+import com.rentaltracker.exception.DatabaseConnectionException;
+
 public class DatabaseConnection {
 
     private final String url;
 
     public DatabaseConnection() {
-<span class="nc" id="L16">        this(&quot;jdbc:sqlite:rental_tracker.db&quot;);</span>
-<span class="nc" id="L17">    }</span>
+<span class="nc" id="L18">        this(&quot;jdbc:sqlite:rental_tracker.db&quot;);</span>
+<span class="nc" id="L19">    }</span>
 
-<span class="fc" id="L19">    public DatabaseConnection(String url) {</span>
-<span class="fc" id="L20">        this.url = url;</span>
-<span class="fc" id="L21">    }</span>
+<span class="fc" id="L21">    public DatabaseConnection(String url) {</span>
+<span class="fc" id="L22">        this.url = url;</span>
+<span class="fc" id="L23">    }</span>
 
-    public Connection connect() throws SQLException {
+    public Connection connect() {
 
-<span class="fc" id="L25">        Connection connection = DriverManager.getConnection(url);</span>
+<span class="fc" id="L27">        Connection connection = null;</span>
 
-<span class="fc" id="L27">        try (Statement statement = connection.createStatement()) {</span>
-<span class="fc" id="L28">            statement.execute(&quot;PRAGMA foreign_keys = ON&quot;);</span>
+        try {
+<span class="fc" id="L30">            connection = DriverManager.getConnection(url);</span>
+
+<span class="fc" id="L32">            try (Statement statement = connection.createStatement()) {</span>
+<span class="fc" id="L33">                statement.execute(&quot;PRAGMA foreign_keys = ON&quot;);</span>
+            }
+
+<span class="fc" id="L36">            return connection;</span>
+
+<span class="fc" id="L38">        } catch (SQLException e) {</span>
+
+<span class="pc bpc" id="L40" title="1 of 2 branches missed.">            if (connection != null) {</span>
+                try {
+<span class="nc" id="L42">                    connection.close();</span>
+<span class="nc" id="L43">                } catch (SQLException closeException) {</span>
+<span class="nc" id="L44">                    e.addSuppressed(closeException);</span>
+<span class="nc" id="L45">                }</span>
+            }
+
+<span class="fc" id="L48">            throw new DatabaseConnectionException(</span>
+                    &quot;Unable to connect to the database.&quot;, e);
         }
-
-<span class="fc" id="L31">        return connection;</span>
     }
 
     public void initializeDatabase() throws SQLException, IOException {
 
-<span class="fc" id="L36">        try (Connection connection = connect();</span>
-<span class="fc" id="L37">                InputStream input = getClass().getClassLoader()</span>
-<span class="fc" id="L38">                        .getResourceAsStream(&quot;database/schema.sql&quot;)) {</span>
+<span class="fc" id="L55">        try (Connection connection = connect();</span>
+<span class="fc" id="L56">                InputStream input = getClass().getClassLoader()</span>
+<span class="fc" id="L57">                        .getResourceAsStream(&quot;database/schema.sql&quot;)) {</span>
 
-<span class="pc bpc" id="L40" title="1 of 2 branches missed.">            if (input == null) {</span>
-<span class="nc" id="L41">                throw new IOException(&quot;Database schema file not found!&quot;);</span>
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">            if (input == null) {</span>
+<span class="nc" id="L60">                throw new IOException(&quot;Database schema file not found!&quot;);</span>
             }
 
-<span class="fc" id="L44">            String schema = new String(input.readAllBytes(), StandardCharsets.UTF_8);</span>
+<span class="fc" id="L63">            String schema = new String(input.readAllBytes(), StandardCharsets.UTF_8);</span>
 
-<span class="fc" id="L46">            String[] statements = schema.split(&quot;;&quot;);</span>
+<span class="fc" id="L65">            String[] statements = schema.split(&quot;;&quot;);</span>
 
-<span class="fc" id="L48">            try (Statement statement = connection.createStatement()) {</span>
-<span class="fc bfc" id="L49" title="All 2 branches covered.">                for (String sql : statements) {</span>
-<span class="pc bpc" id="L50" title="1 of 2 branches missed.">                    if (!sql.isBlank()) {</span>
-<span class="fc" id="L51">                        statement.execute(sql);</span>
+<span class="fc" id="L67">            try (Statement statement = connection.createStatement()) {</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">                for (String sql : statements) {</span>
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">                    if (!sql.isBlank()) {</span>
+<span class="fc" id="L70">                        statement.execute(sql);</span>
                     }
                 }
             }
         }
-<span class="fc" id="L56">    }</span>
+<span class="fc" id="L75">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

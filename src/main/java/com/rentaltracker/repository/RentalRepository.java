@@ -1,21 +1,26 @@
+
 package com.rentaltracker.repository;
 
 import com.rentaltracker.infrastructure.DatabaseConnection;
-
 import com.rentaltracker.domain.Rental;
+import com.rentaltracker.domain.RentalStatus;
+import com.rentaltracker.domain.RentalDetails;
+import com.rentaltracker.exception.DataMappingException;
+import com.rentaltracker.exception.DatabaseConstraintException;
+import com.rentaltracker.exception.DatabaseOperationException;
+import com.rentaltracker.exception.RecordNotFoundException;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
-import java.sql.SQLException;
-
-import com.rentaltracker.domain.RentalStatus;
 import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import com.rentaltracker.domain.RentalDetails;
 
 public class RentalRepository {
 
@@ -25,7 +30,7 @@ public class RentalRepository {
         this.databaseConnection = databaseConnection;
     }
 
-    public int save(Rental rental) throws SQLException {
+    public int save(Rental rental) {
 
         String sql = """
                 INSERT INTO rentals
@@ -34,8 +39,8 @@ public class RentalRepository {
                 """;
 
         try (Connection connection = databaseConnection.connect();
-                PreparedStatement statement = connection.prepareStatement(
-                        sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement statement = connection.prepareStatement(
+                     sql, Statement.RETURN_GENERATED_KEYS)) {
 
             statement.setInt(1, rental.getItemId());
             statement.setInt(2, rental.getRenterId());
@@ -45,15 +50,31 @@ public class RentalRepository {
 
             statement.executeUpdate();
 
-            try (java.sql.ResultSet resultSet = statement.getGeneratedKeys()) {
-
+            try (ResultSet resultSet = statement.getGeneratedKeys()) {
                 if (resultSet.next()) {
                     return resultSet.getInt(1);
                 }
             }
+
+        } catch (SQLException e) {
+
+            if (e.getErrorCode() == 19) {
+                throw new DatabaseConstraintException(
+                        "Cannot save rental because the item or renter does not exist, or a database constraint was violated.",
+                        e
+                );
+            }
+
+            throw new DatabaseOperationException(
+                    "Failed to save rental.",
+                    e
+            );
         }
 
-        throw new SQLException("Failed to save rental: no ID was generated.");
+        throw new DatabaseOperationException(
+                "Failed to save rental: no ID was generated.",
+                new SQLException("No generated ID was returned.")
+        );
     }
 
     public Rental findById(int id) throws SQLException {
@@ -61,7 +82,7 @@ public class RentalRepository {
         String sql = "SELECT * FROM rentals WHERE rental_id = ?";
 
         try (Connection connection = databaseConnection.connect();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, id);
 
@@ -73,20 +94,59 @@ public class RentalRepository {
                     int itemId = resultSet.getInt("item_id");
                     int renterId = resultSet.getInt("renter_id");
 
-                    LocalDateTime startTime = LocalDateTime.parse(
-                            resultSet.getString("start_time"));
+                    LocalDateTime startTime;
 
-                    LocalDateTime dueDate = LocalDateTime.parse(
-                            resultSet.getString("due_date"));
+                    try {
+                        startTime = LocalDateTime.parse(
+                                resultSet.getString("start_time")
+                        );
+                    } catch (DateTimeParseException e) {
+                        throw new DataMappingException(
+                                "Invalid rental start time in database.",
+                                e
+                        );
+                    }
+
+                    LocalDateTime dueDate;
+
+                    try {
+                        dueDate = LocalDateTime.parse(
+                                resultSet.getString("due_date")
+                        );
+                    } catch (DateTimeParseException e) {
+                        throw new DataMappingException(
+                                "Invalid rental due date in database.",
+                                e
+                        );
+                    }
 
                     String returnedAtText = resultSet.getString("returned_at");
 
-                    LocalDateTime returnedAt = returnedAtText == null
-                            ? null
-                            : LocalDateTime.parse(returnedAtText);
+                    LocalDateTime returnedAt = null;
 
-                    RentalStatus status = RentalStatus.valueOf(
-                            resultSet.getString("status"));
+                    if (returnedAtText != null) {
+                        try {
+                            returnedAt = LocalDateTime.parse(returnedAtText);
+                        } catch (DateTimeParseException e) {
+                            throw new DataMappingException(
+                                    "Invalid rental return date in database.",
+                                    e
+                            );
+                        }
+                    }
+
+                    RentalStatus status;
+
+                    try {
+                        status = RentalStatus.valueOf(
+                                resultSet.getString("status")
+                        );
+                    } catch (IllegalArgumentException e) {
+                        throw new DataMappingException(
+                                "Invalid rental status in database.",
+                                e
+                        );
+                    }
 
                     return new Rental(
                             rentalId,
@@ -95,7 +155,8 @@ public class RentalRepository {
                             startTime,
                             dueDate,
                             returnedAt,
-                            status);
+                            status
+                    );
                 }
             }
         }
@@ -111,7 +172,7 @@ public class RentalRepository {
                 """;
 
         try (Connection connection = databaseConnection.connect();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, itemId);
 
@@ -122,20 +183,59 @@ public class RentalRepository {
                     int rentalId = resultSet.getInt("rental_id");
                     int renterId = resultSet.getInt("renter_id");
 
-                    LocalDateTime startTime = LocalDateTime.parse(
-                            resultSet.getString("start_time"));
+                    LocalDateTime startTime;
 
-                    LocalDateTime dueDate = LocalDateTime.parse(
-                            resultSet.getString("due_date"));
+                    try {
+                        startTime = LocalDateTime.parse(
+                                resultSet.getString("start_time")
+                        );
+                    } catch (DateTimeParseException e) {
+                        throw new DataMappingException(
+                                "Invalid rental start time in database.",
+                                e
+                        );
+                    }
+
+                    LocalDateTime dueDate;
+
+                    try {
+                        dueDate = LocalDateTime.parse(
+                                resultSet.getString("due_date")
+                        );
+                    } catch (DateTimeParseException e) {
+                        throw new DataMappingException(
+                                "Invalid rental due date in database.",
+                                e
+                        );
+                    }
 
                     String returnedAtText = resultSet.getString("returned_at");
 
-                    LocalDateTime returnedAt = returnedAtText == null
-                            ? null
-                            : LocalDateTime.parse(returnedAtText);
+                    LocalDateTime returnedAt = null;
 
-                    RentalStatus status = RentalStatus.valueOf(
-                            resultSet.getString("status"));
+                    if (returnedAtText != null) {
+                        try {
+                            returnedAt = LocalDateTime.parse(returnedAtText);
+                        } catch (DateTimeParseException e) {
+                            throw new DataMappingException(
+                                    "Invalid rental return date in database.",
+                                    e
+                            );
+                        }
+                    }
+
+                    RentalStatus status;
+
+                    try {
+                        status = RentalStatus.valueOf(
+                                resultSet.getString("status")
+                        );
+                    } catch (IllegalArgumentException e) {
+                        throw new DataMappingException(
+                                "Invalid rental status in database.",
+                                e
+                        );
+                    }
 
                     return new Rental(
                             rentalId,
@@ -144,7 +244,8 @@ public class RentalRepository {
                             startTime,
                             dueDate,
                             returnedAt,
-                            status);
+                            status
+                    );
                 }
             }
         }
@@ -163,7 +264,7 @@ public class RentalRepository {
                 """;
 
         try (Connection connection = databaseConnection.connect();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, LocalDateTime.now().toString());
             statement.setInt(2, rentalId);
@@ -171,7 +272,9 @@ public class RentalRepository {
             int rowsUpdated = statement.executeUpdate();
 
             if (rowsUpdated == 0) {
-                throw new SQLException("Active rental not found with ID: " + rentalId);
+                throw new RecordNotFoundException(
+                        "Active rental not found with ID: " + rentalId
+                );
             }
         }
     }
@@ -179,19 +282,19 @@ public class RentalRepository {
     public List<Rental> findAllActiveByOwnerId(int ownerId) throws SQLException {
 
         String sql = """
-                            SELECT rentals.*
-                            FROM rentals
-                            JOIN listed_items
-                                ON rentals.item_id = listed_items.item_id
-                           WHERE listed_items.owner_id = ?
+                SELECT rentals.*
+                FROM rentals
+                JOIN listed_items
+                    ON rentals.item_id = listed_items.item_id
+                WHERE listed_items.owner_id = ?
                 AND rentals.status = 'ACTIVE'
                 ORDER BY rentals.due_date ASC
-                            """;
+                """;
 
         List<Rental> rentals = new ArrayList<>();
 
         try (Connection connection = databaseConnection.connect();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, ownerId);
 
@@ -203,24 +306,69 @@ public class RentalRepository {
                     int itemId = resultSet.getInt("item_id");
                     int renterId = resultSet.getInt("renter_id");
 
-                    String startTimeText = resultSet.getString("start_time");
-                    LocalDateTime startTime = LocalDateTime.parse(startTimeText);
+                    LocalDateTime startTime;
 
-                    String dueDateText = resultSet.getString("due_date");
-                    LocalDateTime dueDate = LocalDateTime.parse(dueDateText);
+                    try {
+                        startTime = LocalDateTime.parse(
+                                resultSet.getString("start_time")
+                        );
+                    } catch (DateTimeParseException e) {
+                        throw new DataMappingException(
+                                "Invalid rental start time in database.",
+                                e
+                        );
+                    }
+
+                    LocalDateTime dueDate;
+
+                    try {
+                        dueDate = LocalDateTime.parse(
+                                resultSet.getString("due_date")
+                        );
+                    } catch (DateTimeParseException e) {
+                        throw new DataMappingException(
+                                "Invalid rental due date in database.",
+                                e
+                        );
+                    }
 
                     String returnedAtText = resultSet.getString("returned_at");
 
-                    LocalDateTime returnedAt = returnedAtText == null
-                            ? null
-                            : LocalDateTime.parse(returnedAtText);
+                    LocalDateTime returnedAt = null;
 
-                    RentalStatus status = RentalStatus.valueOf(
-                            resultSet.getString("status"));
+                    if (returnedAtText != null) {
+                        try {
+                            returnedAt = LocalDateTime.parse(returnedAtText);
+                        } catch (DateTimeParseException e) {
+                            throw new DataMappingException(
+                                    "Invalid rental return date in database.",
+                                    e
+                            );
+                        }
+                    }
+
+                    RentalStatus status;
+
+                    try {
+                        status = RentalStatus.valueOf(
+                                resultSet.getString("status")
+                        );
+                    } catch (IllegalArgumentException e) {
+                        throw new DataMappingException(
+                                "Invalid rental status in database.",
+                                e
+                        );
+                    }
 
                     Rental rental = new Rental(
-                            id, itemId, renterId,
-                            startTime, dueDate, returnedAt, status);
+                            id,
+                            itemId,
+                            renterId,
+                            startTime,
+                            dueDate,
+                            returnedAt,
+                            status
+                    );
 
                     rentals.add(rental);
                 }
@@ -253,7 +401,7 @@ public class RentalRepository {
         List<RentalDetails> rentalDetailsList = new ArrayList<>();
 
         try (Connection connection = databaseConnection.connect();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+             PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setInt(1, ownerId);
 
@@ -269,21 +417,40 @@ public class RentalRepository {
 
                     String dueDateText = resultSet.getString("due_date");
 
-                    LocalDateTime dueDate = LocalDateTime.parse(dueDateText);
+                    LocalDateTime dueDate;
 
-                    RentalStatus status = RentalStatus.valueOf(
-                            resultSet.getString("status"));
+                    try {
+                        dueDate = LocalDateTime.parse(dueDateText);
+                    } catch (DateTimeParseException e) {
+                        throw new DataMappingException(
+                                "Invalid rental due date in database.",
+                                e
+                        );
+                    }
+
+                    RentalStatus status;
+
+                    try {
+                        status = RentalStatus.valueOf(
+                                resultSet.getString("status")
+                        );
+                    } catch (IllegalArgumentException e) {
+                        throw new DataMappingException(
+                                "Invalid rental status in database.",
+                                e
+                        );
+                    }
 
                     RentalDetails rentalDetails = new RentalDetails(
                             rentalId,
                             itemName,
                             renterUsername,
                             dueDate,
-                            status);
+                            status
+                    );
 
                     rentalDetailsList.add(rentalDetails);
                 }
-
             }
         }
 
