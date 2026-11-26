@@ -202,4 +202,25 @@ public class ItemRepository {
             }
         }
     }
+
+    public void updateStatus(
+            Connection connection,
+            int itemId,
+            ItemStatus status) throws SQLException {
+
+        String sql = "UPDATE listed_items SET status = ? WHERE item_id = ?";
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, status.name());
+            statement.setInt(2, itemId);
+
+            int rowsUpdated = statement.executeUpdate();
+
+            if (rowsUpdated == 0) {
+                throw new RecordNotFoundException(
+                        "Item not found with ID: " + itemId);
+            }
+        }
+    }
 }
