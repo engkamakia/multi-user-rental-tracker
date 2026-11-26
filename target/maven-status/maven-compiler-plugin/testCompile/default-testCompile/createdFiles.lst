@@ -1,4 +1,5 @@
 com/rentaltracker/repository/UserRepositoryTest.class
 com/rentaltracker/repository/ItemRepositoryTest.class
 com/rentaltracker/infrastructure/DatabaseConnectionTest.class
+com/rentaltracker/service/ItemServiceTest.class
 com/rentaltracker/repository/RentalRepositoryTest.class

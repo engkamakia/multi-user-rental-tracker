@@ -11,7 +11,7 @@ rental-tracker,com.rentaltracker.exception,RecordNotFoundException,0,4,0,0,0,2,0
 rental-tracker,com.rentaltracker.transport,ConsoleMenu,819,0,86,0,237,0,53,0,8,0
 rental-tracker,com.rentaltracker,Main,93,0,2,0,24,0,3,0,2,0
 rental-tracker,com.rentaltracker.service,RentalService,186,0,16,0,51,0,12,0,4,0
-rental-tracker,com.rentaltracker.service,ItemService,150,0,22,0,36,0,18,0,7,0
+rental-tracker,com.rentaltracker.service,ItemService,5,145,1,21,1,35,1,17,0,7
 rental-tracker,com.rentaltracker.domain,RentalDetails,0,39,0,0,0,14,0,7,0,7
 rental-tracker,com.rentaltracker.domain,Item,6,39,0,0,2,14,2,6,2,6
 rental-tracker,com.rentaltracker.domain,RentalStatus,0,15,0,0,0,3,0,1,0,1
