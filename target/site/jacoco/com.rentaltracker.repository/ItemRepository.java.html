@@ -208,20 +208,20 @@ public class ItemRepository {
             int itemId,
             ItemStatus status) throws SQLException {
 
-<span class="nc" id="L211">        String sql = &quot;UPDATE listed_items SET status = ? WHERE item_id = ?&quot;;</span>
+<span class="fc" id="L211">        String sql = &quot;UPDATE listed_items SET status = ? WHERE item_id = ?&quot;;</span>
 
-<span class="nc" id="L213">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L213">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="nc" id="L215">            statement.setString(1, status.name());</span>
-<span class="nc" id="L216">            statement.setInt(2, itemId);</span>
+<span class="fc" id="L215">            statement.setString(1, status.name());</span>
+<span class="fc" id="L216">            statement.setInt(2, itemId);</span>
 
-<span class="nc" id="L218">            int rowsUpdated = statement.executeUpdate();</span>
+<span class="fc" id="L218">            int rowsUpdated = statement.executeUpdate();</span>
 
-<span class="nc bnc" id="L220" title="All 2 branches missed.">            if (rowsUpdated == 0) {</span>
+<span class="pc bpc" id="L220" title="1 of 2 branches missed.">            if (rowsUpdated == 0) {</span>
 <span class="nc" id="L221">                throw new RecordNotFoundException(</span>
                         &quot;Item not found with ID: &quot; + itemId);
             }
         }
-<span class="nc" id="L225">    }</span>
+<span class="fc" id="L225">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -77,29 +77,29 @@ public class RentalRepository {
     public int save(Connection connection, Rental rental)
             throws SQLException {
 
-<span class="nc" id="L80">        String sql = &quot;&quot;&quot;</span>
+<span class="fc" id="L80">        String sql = &quot;&quot;&quot;</span>
                 INSERT INTO rentals
                 (item_id, renter_id, start_time, due_date, status)
                 VALUES (?, ?, ?, ?, ?)
                 &quot;&quot;&quot;;
 
-<span class="nc" id="L86">        try (PreparedStatement statement = connection.prepareStatement(</span>
+<span class="fc" id="L86">        try (PreparedStatement statement = connection.prepareStatement(</span>
                 sql, Statement.RETURN_GENERATED_KEYS)) {
 
-<span class="nc" id="L89">            statement.setInt(1, rental.getItemId());</span>
-<span class="nc" id="L90">            statement.setInt(2, rental.getRenterId());</span>
-<span class="nc" id="L91">            statement.setString(3, rental.getStartTime().toString());</span>
-<span class="nc" id="L92">            statement.setString(4, rental.getDueDate().toString());</span>
-<span class="nc" id="L93">            statement.setString(5, rental.getStatus().name());</span>
+<span class="fc" id="L89">            statement.setInt(1, rental.getItemId());</span>
+<span class="fc" id="L90">            statement.setInt(2, rental.getRenterId());</span>
+<span class="fc" id="L91">            statement.setString(3, rental.getStartTime().toString());</span>
+<span class="fc" id="L92">            statement.setString(4, rental.getDueDate().toString());</span>
+<span class="fc" id="L93">            statement.setString(5, rental.getStatus().name());</span>
 
-<span class="nc" id="L95">            statement.executeUpdate();</span>
+<span class="fc" id="L95">            statement.executeUpdate();</span>
 
-<span class="nc" id="L97">            try (ResultSet resultSet = statement.getGeneratedKeys()) {</span>
-<span class="nc bnc" id="L98" title="All 2 branches missed.">                if (resultSet.next()) {</span>
-<span class="nc" id="L99">                    return resultSet.getInt(1);</span>
+<span class="fc" id="L97">            try (ResultSet resultSet = statement.getGeneratedKeys()) {</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">                if (resultSet.next()) {</span>
+<span class="fc" id="L99">                    return resultSet.getInt(1);</span>
                 }
-<span class="nc bnc" id="L101" title="All 2 branches missed.">            }</span>
-<span class="nc bnc" id="L102" title="All 2 branches missed.">        }</span>
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">            }</span>
+<span class="pc bpc" id="L102" title="1 of 2 branches missed.">        }</span>
 
 <span class="nc" id="L104">        throw new SQLException(&quot;Failed to save rental: no ID was generated.&quot;);</span>
     }
@@ -293,25 +293,25 @@ public class RentalRepository {
             Connection connection,
             int rentalId) throws SQLException {
 
-<span class="nc" id="L296">        String sql = &quot;&quot;&quot;</span>
+<span class="fc" id="L296">        String sql = &quot;&quot;&quot;</span>
                 UPDATE rentals
                 SET status = 'CLOSED', returned_at = ?
                 WHERE rental_id = ? AND status = 'ACTIVE'
                 &quot;&quot;&quot;;
 
-<span class="nc" id="L302">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L302">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="nc" id="L304">            statement.setString(1, LocalDateTime.now().toString());</span>
-<span class="nc" id="L305">            statement.setInt(2, rentalId);</span>
+<span class="fc" id="L304">            statement.setString(1, LocalDateTime.now().toString());</span>
+<span class="fc" id="L305">            statement.setInt(2, rentalId);</span>
 
-<span class="nc" id="L307">            int rowsUpdated = statement.executeUpdate();</span>
+<span class="fc" id="L307">            int rowsUpdated = statement.executeUpdate();</span>
 
-<span class="nc bnc" id="L309" title="All 2 branches missed.">            if (rowsUpdated == 0) {</span>
+<span class="pc bpc" id="L309" title="1 of 2 branches missed.">            if (rowsUpdated == 0) {</span>
 <span class="nc" id="L310">                throw new RecordNotFoundException(</span>
                         &quot;Active rental not found with ID: &quot; + rentalId);
             }
         }
-<span class="nc" id="L314">    }</span>
+<span class="fc" id="L314">    }</span>
 
     public List&lt;Rental&gt; findAllActiveByOwnerId(int ownerId) throws SQLException {
 
