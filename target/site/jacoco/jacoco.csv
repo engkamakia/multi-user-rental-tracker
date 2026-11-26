@@ -8,7 +8,7 @@ rental-tracker,com.rentaltracker.exception,DataMappingException,0,5,0,0,0,2,0,1,
 rental-tracker,com.rentaltracker.exception,DatabaseOperationException,5,0,0,0,2,0,1,0,1,0
 rental-tracker,com.rentaltracker.exception,DatabaseConnectionException,0,5,0,0,0,2,0,1,0,1
 rental-tracker,com.rentaltracker.exception,RecordNotFoundException,0,4,0,0,0,2,0,1,0,1
-rental-tracker,com.rentaltracker.transport,ConsoleMenu,819,0,86,0,237,0,53,0,8,0
+rental-tracker,com.rentaltracker.transport,ConsoleMenu,751,68,82,4,211,26,48,5,5,3
 rental-tracker,com.rentaltracker,Main,93,0,2,0,24,0,3,0,2,0
 rental-tracker,com.rentaltracker.service,RentalService,10,176,0,16,6,45,0,12,0,4
 rental-tracker,com.rentaltracker.service,ItemService,5,145,1,21,1,35,1,17,0,7

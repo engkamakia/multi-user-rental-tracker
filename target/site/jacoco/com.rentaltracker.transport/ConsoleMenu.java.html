@@ -24,37 +24,37 @@ public class ConsoleMenu {
             Scanner scanner,
             User owner,
             ItemService itemService,
-<span class="nc" id="L27">            RentalService rentalService) {</span>
-<span class="nc" id="L28">        this.scanner = scanner;</span>
-<span class="nc" id="L29">        this.owner = owner;</span>
-<span class="nc" id="L30">        this.itemService = itemService;</span>
-<span class="nc" id="L31">        this.rentalService = rentalService;</span>
-<span class="nc" id="L32">    }</span>
+<span class="fc" id="L27">            RentalService rentalService) {</span>
+<span class="fc" id="L28">        this.scanner = scanner;</span>
+<span class="fc" id="L29">        this.owner = owner;</span>
+<span class="fc" id="L30">        this.itemService = itemService;</span>
+<span class="fc" id="L31">        this.rentalService = rentalService;</span>
+<span class="fc" id="L32">    }</span>
 
     // Main menu
 
     public void showMainMenu() {
-<span class="nc" id="L37">        System.out.println(&quot;\n=== Rental tracker ===&quot;);</span>
-<span class="nc" id="L38">        System.out.println(&quot;1) List an item&quot;);</span>
-<span class="nc" id="L39">        System.out.println(&quot;2) View my inventory&quot;);</span>
-<span class="nc" id="L40">        System.out.println(&quot;3) Record a rental&quot;);</span>
-<span class="nc" id="L41">        System.out.println(&quot;4) Confirm a return&quot;);</span>
-<span class="nc" id="L42">        System.out.println(&quot;5) Exit&quot;);</span>
-<span class="nc" id="L43">        System.out.print(&quot;&gt; &quot;);</span>
-<span class="nc" id="L44">    }</span>
+<span class="fc" id="L37">        System.out.println(&quot;\n=== Rental tracker ===&quot;);</span>
+<span class="fc" id="L38">        System.out.println(&quot;1) List an item&quot;);</span>
+<span class="fc" id="L39">        System.out.println(&quot;2) View my inventory&quot;);</span>
+<span class="fc" id="L40">        System.out.println(&quot;3) Record a rental&quot;);</span>
+<span class="fc" id="L41">        System.out.println(&quot;4) Confirm a return&quot;);</span>
+<span class="fc" id="L42">        System.out.println(&quot;5) Exit&quot;);</span>
+<span class="fc" id="L43">        System.out.print(&quot;&gt; &quot;);</span>
+<span class="fc" id="L44">    }</span>
 
     public void run() {
 
-<span class="nc" id="L48">        boolean running = true;</span>
+<span class="fc" id="L48">        boolean running = true;</span>
 
-<span class="nc bnc" id="L50" title="All 2 branches missed.">        while (running) {</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        while (running) {</span>
 
-<span class="nc" id="L52">            showMainMenu();</span>
+<span class="fc" id="L52">            showMainMenu();</span>
 
-<span class="nc" id="L54">            String choice = scanner.nextLine().trim();</span>
+<span class="fc" id="L54">            String choice = scanner.nextLine().trim();</span>
 
             try {
-<span class="nc bnc" id="L57" title="All 6 branches missed.">                switch (choice) {</span>
+<span class="pc bpc" id="L57" title="4 of 6 branches missed.">                switch (choice) {</span>
 
                     case &quot;1&quot;:
 <span class="nc" id="L60">                        listItem();</span>
@@ -73,19 +73,19 @@ public class ConsoleMenu {
 <span class="nc" id="L73">                        break;</span>
 
                     case &quot;5&quot;:
-<span class="nc" id="L76">                        running = false;</span>
-<span class="nc" id="L77">                        System.out.println(&quot;Goodbye!&quot;);</span>
-<span class="nc" id="L78">                        break;</span>
+<span class="fc" id="L76">                        running = false;</span>
+<span class="fc" id="L77">                        System.out.println(&quot;Goodbye!&quot;);</span>
+<span class="fc" id="L78">                        break;</span>
 
                     default:
-<span class="nc" id="L81">                        System.out.println(&quot;Invalid choice. Please choose 1 to 5.&quot;);</span>
+<span class="fc" id="L81">                        System.out.println(&quot;Invalid choice. Please choose 1 to 5.&quot;);</span>
                 }
 
 <span class="nc" id="L84">            } catch (SQLException e) {</span>
 <span class="nc" id="L85">                System.out.println(&quot;Database error: &quot; + e.getMessage());</span>
-<span class="nc" id="L86">            }</span>
-<span class="nc" id="L87">        }</span>
-<span class="nc" id="L88">    }</span>
+<span class="fc" id="L86">            }</span>
+<span class="fc" id="L87">        }</span>
+<span class="fc" id="L88">    }</span>
 
     // List an item
 
