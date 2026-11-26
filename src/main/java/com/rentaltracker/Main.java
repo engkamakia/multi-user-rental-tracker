@@ -1,9 +1,11 @@
 package com.rentaltracker;
 
 import com.rentaltracker.infrastructure.DatabaseConnection;
+import com.rentaltracker.transport.ConsoleMenu;
 
 import java.sql.SQLException;
 import java.io.IOException;
+import java.util.Scanner;
 
 public class Main {
 
@@ -14,7 +16,11 @@ public class Main {
         try {
             databaseConnection.initializeDatabase();
 
-            System.out.println("Database initialized successfully!");
+            Scanner scanner = new Scanner(System.in);
+
+            ConsoleMenu consoleMenu = new ConsoleMenu(scanner);
+
+            consoleMenu.run();
 
         } catch (SQLException | IOException e) {
             System.out.println("Database initialization failed: " + e.getMessage());
