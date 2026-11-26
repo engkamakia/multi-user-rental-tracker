@@ -6,6 +6,7 @@ import com.rentaltracker.repository.UserRepository;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import com.rentaltracker.infrastructure.DatabaseConnection;
 import com.rentaltracker.repository.ItemRepository;
@@ -16,6 +17,9 @@ import com.rentaltracker.domain.ItemStatus;
 import com.rentaltracker.domain.Rental;
 import com.rentaltracker.domain.RentalStatus;
 import java.time.LocalDateTime;
+
+import com.rentaltracker.domain.RentalDetails;
+import java.util.List;
 
 public class RentalService {
 
@@ -145,5 +149,9 @@ public class RentalService {
                 throw e;
             }
         }
+    }
+
+    public List<RentalDetails> getActiveRentals(int ownerId) throws SQLException {
+        return rentalRepository.findAllActiveRentalDetailsByOwnerId(ownerId);
     }
 }
