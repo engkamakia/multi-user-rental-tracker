@@ -100,4 +100,12 @@ public class ItemService {
 
         return itemRepository.save(item);
     }
+
+    public List<Item> getAvailableItems(int ownerId) throws SQLException {
+    List<Item> items = itemRepository.findAllByOwnerId(ownerId);
+
+    return items.stream()
+            .filter(item -> item.getStatus() == ItemStatus.AVAILABLE)
+            .toList();
+}
 }
