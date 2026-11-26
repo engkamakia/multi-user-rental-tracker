@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ItemService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">com.rentaltracker.service</a> &gt; <span class="el_source">ItemService.java</span></div><h1>ItemService.java</h1><pre class="source lang-java linenums">package com.rentaltracker.service;
+
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import com.rentaltracker.repository.ItemRepository;
+
+import com.rentaltracker.domain.Item;
+import com.rentaltracker.domain.ItemStatus;
+import java.sql.SQLException;
+import java.util.List;
+
+import com.rentaltracker.repository.RentalRepository;
+
+public class ItemService {
+
+    private final ItemRepository itemRepository;
+    private final RentalRepository rentalRepository;
+
+<span class="nc" id="L21">    public ItemService(ItemRepository itemRepository, RentalRepository rentalRepository) {</span>
+<span class="nc" id="L22">        this.itemRepository = itemRepository;</span>
+<span class="nc" id="L23">        this.rentalRepository = rentalRepository;</span>
+<span class="nc" id="L24">    }</span>
+
+    public List&lt;Item&gt; getOwnerInventory(int ownerId) throws SQLException {
+<span class="nc" id="L27">        return itemRepository.findAllByOwnerId(ownerId);</span>
+    }
+
+    public void delistItem(int itemId, int ownerId) throws SQLException {
+
+<span class="nc" id="L32">        Item item = itemRepository.findById(itemId);</span>
+
+<span class="nc bnc" id="L34" title="All 2 branches missed.">        if (item == null) {</span>
+<span class="nc" id="L35">            throw new IllegalArgumentException(&quot;Item does not exist.&quot;);</span>
+        }
+
+<span class="nc bnc" id="L38" title="All 2 branches missed.">        if (item.getOwnerId() != ownerId) {</span>
+<span class="nc" id="L39">            throw new IllegalArgumentException(</span>
+                    &quot;You cannot delist another owner's item.&quot;);
+        }
+
+<span class="nc bnc" id="L43" title="All 2 branches missed.">        if (item.getStatus() == ItemStatus.UNLISTED) {</span>
+<span class="nc" id="L44">            throw new IllegalArgumentException(</span>
+                    &quot;This item is already unlisted.&quot;);
+        }
+
+<span class="nc" id="L48">        itemRepository.updateStatus(itemId, ItemStatus.UNLISTED);</span>
+<span class="nc" id="L49">    }</span>
+
+    public void relistItem(int itemId, int ownerId) throws SQLException {
+
+<span class="nc" id="L53">        Item item = itemRepository.findById(itemId);</span>
+
+<span class="nc bnc" id="L55" title="All 2 branches missed.">        if (item == null) {</span>
+<span class="nc" id="L56">            throw new IllegalArgumentException(&quot;Item does not exist.&quot;);</span>
+        }
+
+<span class="nc bnc" id="L59" title="All 2 branches missed.">        if (item.getOwnerId() != ownerId) {</span>
+<span class="nc" id="L60">            throw new IllegalArgumentException(</span>
+                    &quot;You cannot relist another owner's item.&quot;);
+        }
+
+<span class="nc bnc" id="L64" title="All 2 branches missed.">        if (item.getStatus() != ItemStatus.UNLISTED) {</span>
+<span class="nc" id="L65">            throw new IllegalArgumentException(</span>
+                    &quot;Only unlisted items can be relisted.&quot;);
+        }
+
+<span class="nc bnc" id="L69" title="All 2 branches missed.">        if (rentalRepository.findActiveByItemId(itemId) != null) {</span>
+<span class="nc" id="L70">            throw new IllegalArgumentException(</span>
+                    &quot;This item must be returned before it can be relisted.&quot;);
+        }
+
+<span class="nc" id="L74">        itemRepository.updateStatus(itemId, ItemStatus.AVAILABLE);</span>
+<span class="nc" id="L75">    }</span>
+
+    public int createItem(
+            int ownerId,
+            String name,
+            String description,
+            double costPerDay) {
+
+<span class="nc bnc" id="L83" title="All 4 branches missed.">        if (name == null || name.isBlank()) {</span>
+<span class="nc" id="L84">            throw new IllegalArgumentException(&quot;Item name is required.&quot;);</span>
+        }
+
+<span class="nc bnc" id="L87" title="All 2 branches missed.">        if (costPerDay &lt;= 0) {</span>
+<span class="nc" id="L88">            throw new IllegalArgumentException(</span>
+                    &quot;Cost per day must be greater than zero.&quot;);
+        }
+
+<span class="nc" id="L92">        Item item = new Item(</span>
+                0,
+                ownerId,
+                name,
+                description,
+                costPerDay,
+                ItemStatus.AVAILABLE,
+<span class="nc" id="L99">                LocalDateTime.now());</span>
+
+<span class="nc" id="L101">        return itemRepository.save(item);</span>
+    }
+
+    public List&lt;Item&gt; getAvailableItems(int ownerId) throws SQLException {
+<span class="nc" id="L105">    List&lt;Item&gt; items = itemRepository.findAllByOwnerId(ownerId);</span>
+
+<span class="nc" id="L107">    return items.stream()</span>
+<span class="nc bnc" id="L108" title="All 2 branches missed.">            .filter(item -&gt; item.getStatus() == ItemStatus.AVAILABLE)</span>
+<span class="nc" id="L109">            .toList();</span>
+}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

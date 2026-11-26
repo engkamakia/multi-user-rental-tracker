@@ -1,3 +1,4 @@
+
 package com.rentaltracker.domain;
 
 import java.time.LocalDateTime;
@@ -7,6 +8,7 @@ public class RentalDetails {
     private int rentalId;
     private String itemName;
     private String renterUsername;
+    private LocalDateTime startTime;
     private LocalDateTime dueDate;
     private RentalStatus status;
 
@@ -14,11 +16,14 @@ public class RentalDetails {
             int rentalId,
             String itemName,
             String renterUsername,
+            LocalDateTime startTime,
             LocalDateTime dueDate,
             RentalStatus status) {
+
         this.rentalId = rentalId;
         this.itemName = itemName;
         this.renterUsername = renterUsername;
+        this.startTime = startTime;
         this.dueDate = dueDate;
         this.status = status;
     }
@@ -33,6 +38,10 @@ public class RentalDetails {
 
     public String getRenterUsername() {
         return renterUsername;
+    }
+
+    public LocalDateTime getStartTime() {
+        return startTime;
     }
 
     public LocalDateTime getDueDate() {

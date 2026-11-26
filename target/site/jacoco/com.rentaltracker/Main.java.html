@@ -1,24 +1,86 @@
-<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Main.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">com.rentaltracker</a> &gt; <span class="el_source">Main.java</span></div><h1>Main.java</h1><pre class="source lang-java linenums">package com.rentaltracker;
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Main.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">com.rentaltracker</a> &gt; <span class="el_source">Main.java</span></div><h1>Main.java</h1><pre class="source lang-java linenums">
+package com.rentaltracker;
 
+import com.rentaltracker.domain.User;
 import com.rentaltracker.infrastructure.DatabaseConnection;
+import com.rentaltracker.repository.UserRepository;
+import com.rentaltracker.repository.ItemRepository;
+import com.rentaltracker.repository.RentalRepository;
+import com.rentaltracker.service.ItemService;
+import com.rentaltracker.service.RentalService;
+import com.rentaltracker.transport.ConsoleMenu;
 
 import java.sql.SQLException;
 import java.io.IOException;
+import java.time.LocalDateTime;
+import java.util.Scanner;
 
-<span class="nc" id="L8">public class Main {</span>
+<span class="nc" id="L18">public class Main {</span>
 
     public static void main(String[] args) {
 
-<span class="nc" id="L12">        DatabaseConnection databaseConnection = new DatabaseConnection();</span>
+<span class="nc" id="L22">        DatabaseConnection databaseConnection = new DatabaseConnection();</span>
+<span class="nc" id="L23">        Scanner scanner = new Scanner(System.in);</span>
 
         try {
-<span class="nc" id="L15">            databaseConnection.initializeDatabase();</span>
+            // Create the database and tables if they don't exist.
+<span class="nc" id="L27">            databaseConnection.initializeDatabase();</span>
 
-<span class="nc" id="L17">            System.out.println(&quot;Database initialized successfully!&quot;);</span>
+            // Create repositories.
+<span class="nc" id="L30">            UserRepository userRepository =</span>
+                    new UserRepository(databaseConnection);
 
-<span class="nc" id="L19">        } catch (SQLException | IOException e) {</span>
-<span class="nc" id="L20">            System.out.println(&quot;Database initialization failed: &quot; + e.getMessage());</span>
-<span class="nc" id="L21">        }</span>
-<span class="nc" id="L22">    }</span>
+<span class="nc" id="L33">            ItemRepository itemRepository =</span>
+                    new ItemRepository(databaseConnection);
+
+<span class="nc" id="L36">            RentalRepository rentalRepository =</span>
+                    new RentalRepository(databaseConnection);
+
+            // Load the existing owner account.
+<span class="nc" id="L40">            User owner = userRepository.findById(1);</span>
+
+            // Create the owner account on the first launch.
+<span class="nc bnc" id="L43" title="All 2 branches missed.">            if (owner == null) {</span>
+<span class="nc" id="L44">                System.out.print(&quot;Enter your username: &quot;);</span>
+<span class="nc" id="L45">                String username = scanner.nextLine().trim();</span>
+
+<span class="nc" id="L47">                User newUser = new User(</span>
+                        0,
+                        username,
+<span class="nc" id="L50">                        LocalDateTime.now()</span>
+                );
+
+<span class="nc" id="L53">                userRepository.save(newUser);</span>
+<span class="nc" id="L54">                owner = userRepository.findByUsername(username);</span>
+            }
+
+<span class="nc" id="L57">            System.out.println(&quot;Welcome, &quot; + owner.getUsername() + &quot;!&quot;);</span>
+
+            // Create services.
+<span class="nc" id="L60">            ItemService itemService =</span>
+                    new ItemService(itemRepository, rentalRepository);
+
+<span class="nc" id="L63">            RentalService rentalService =</span>
+                    new RentalService(
+                            databaseConnection,
+                            rentalRepository,
+                            itemRepository,
+                            userRepository
+                    );
+
+            // Start the menu.
+<span class="nc" id="L72">            ConsoleMenu consoleMenu = new ConsoleMenu(</span>
+                    scanner,
+                    owner,
+                    itemService,
+                    rentalService
+            );
+
+<span class="nc" id="L79">            consoleMenu.run();</span>
+
+<span class="nc" id="L81">        } catch (SQLException | IOException e) {</span>
+<span class="nc" id="L82">            System.out.println(&quot;Application error: &quot; + e.getMessage());</span>
+<span class="nc" id="L83">        }</span>
+<span class="nc" id="L84">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

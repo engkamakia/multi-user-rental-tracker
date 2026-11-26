@@ -1,12 +1,15 @@
 com/rentaltracker/exception/DataMappingException.class
 com/rentaltracker/Main.class
 com/rentaltracker/repository/ItemRepository.class
+com/rentaltracker/transport/ConsoleMenu.class
 com/rentaltracker/domain/User.class
+com/rentaltracker/service/ItemService.class
 com/rentaltracker/exception/RecordNotFoundException.class
 com/rentaltracker/exception/DatabaseConstraintException.class
 com/rentaltracker/domain/ItemStatus.class
 com/rentaltracker/repository/RentalRepository.class
 com/rentaltracker/exception/DatabaseOperationException.class
+com/rentaltracker/service/RentalService.class
 com/rentaltracker/domain/Rental.class
 com/rentaltracker/domain/RentalStatus.class
 com/rentaltracker/infrastructure/DatabaseConnection.class

@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RentalService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">com.rentaltracker.service</a> &gt; <span class="el_source">RentalService.java</span></div><h1>RentalService.java</h1><pre class="source lang-java linenums">package com.rentaltracker.service;
+
+import com.rentaltracker.repository.RentalRepository;
+import com.rentaltracker.repository.UserRepository;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import com.rentaltracker.infrastructure.DatabaseConnection;
+import com.rentaltracker.repository.ItemRepository;
+
+import com.rentaltracker.domain.User;
+import com.rentaltracker.domain.Item;
+import com.rentaltracker.domain.ItemStatus;
+import com.rentaltracker.domain.Rental;
+import com.rentaltracker.domain.RentalStatus;
+import java.time.LocalDateTime;
+
+import com.rentaltracker.domain.RentalDetails;
+import java.util.List;
+
+public class RentalService {
+
+    private final RentalRepository rentalRepository;
+    private final ItemRepository itemRepository;
+    private final DatabaseConnection databaseConnection;
+    private final UserRepository userRepository;
+
+    public RentalService(
+            DatabaseConnection databaseConnection,
+            RentalRepository rentalRepository,
+            ItemRepository itemRepository,
+<span class="nc" id="L35">            UserRepository userRepository) {</span>
+<span class="nc" id="L36">        this.databaseConnection = databaseConnection;</span>
+<span class="nc" id="L37">        this.rentalRepository = rentalRepository;</span>
+<span class="nc" id="L38">        this.itemRepository = itemRepository;</span>
+<span class="nc" id="L39">        this.userRepository = userRepository;</span>
+<span class="nc" id="L40">    }</span>
+
+    public int rentItem(
+            int itemId,
+            int ownerId,
+            String renterUsername,
+            int rentalDays) throws SQLException {
+
+        // Find the item
+<span class="nc" id="L49">        Item item = itemRepository.findById(itemId);</span>
+
+<span class="nc bnc" id="L51" title="All 2 branches missed.">        if (item == null) {</span>
+<span class="nc" id="L52">            throw new IllegalArgumentException(&quot;Item does not exist.&quot;);</span>
+        }
+
+<span class="nc bnc" id="L55" title="All 2 branches missed.">        if (item.getOwnerId() != ownerId) {</span>
+<span class="nc" id="L56">            throw new IllegalArgumentException(</span>
+                    &quot;You cannot rent another owner's item.&quot;);
+        }
+
+<span class="nc bnc" id="L60" title="All 2 branches missed.">        if (item.getStatus() != ItemStatus.AVAILABLE) {</span>
+<span class="nc" id="L61">            throw new IllegalArgumentException(</span>
+                    &quot;This item is not available for rent.&quot;);
+        }
+
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        if (rentalDays &lt;= 0) {</span>
+<span class="nc" id="L66">            throw new IllegalArgumentException(</span>
+                    &quot;Rental duration must be greater than zero.&quot;);
+        }
+
+        // Find or create the renter
+<span class="nc" id="L71">        User renter = userRepository.findByUsername(renterUsername);</span>
+
+<span class="nc bnc" id="L73" title="All 2 branches missed.">        if (renter == null) {</span>
+<span class="nc" id="L74">            userRepository.save(new User(0, renterUsername, null));</span>
+<span class="nc" id="L75">            renter = userRepository.findByUsername(renterUsername);</span>
+        }
+
+        // Calculate rental dates
+<span class="nc" id="L79">        LocalDateTime startTime = LocalDateTime.now();</span>
+<span class="nc" id="L80">        LocalDateTime dueDate = startTime.plusDays(rentalDays);</span>
+
+<span class="nc" id="L82">        Rental rental = new Rental(</span>
+                0,
+                itemId,
+<span class="nc" id="L85">                renter.getId(),</span>
+                startTime,
+                dueDate,
+                null,
+                RentalStatus.ACTIVE);
+
+        // Save rental and update item together
+<span class="nc" id="L92">        try (Connection connection = databaseConnection.connect()) {</span>
+
+<span class="nc" id="L94">            connection.setAutoCommit(false);</span>
+
+            try {
+<span class="nc" id="L97">                int rentalId = rentalRepository.save(connection, rental);</span>
+
+<span class="nc" id="L99">                itemRepository.updateStatus(</span>
+                        connection,
+                        itemId,
+                        ItemStatus.RENTED);
+
+<span class="nc" id="L104">                connection.commit();</span>
+
+<span class="nc" id="L106">                return rentalId;</span>
+
+<span class="nc" id="L108">            } catch (SQLException | RuntimeException e) {</span>
+<span class="nc" id="L109">                connection.rollback();</span>
+<span class="nc" id="L110">                throw e;</span>
+            }
+        }
+    }
+
+    public void returnItem(int rentalId) throws SQLException {
+
+<span class="nc" id="L117">        Rental rental = rentalRepository.findById(rentalId);</span>
+
+<span class="nc bnc" id="L119" title="All 2 branches missed.">        if (rental == null) {</span>
+<span class="nc" id="L120">            throw new IllegalArgumentException(&quot;Rental does not exist.&quot;);</span>
+        }
+
+<span class="nc bnc" id="L123" title="All 2 branches missed.">        if (rental.getStatus() != RentalStatus.ACTIVE) {</span>
+<span class="nc" id="L124">            throw new IllegalArgumentException(</span>
+                    &quot;This rental has already been closed.&quot;);
+        }
+
+<span class="nc" id="L128">        Item item = itemRepository.findById(rental.getItemId());</span>
+
+<span class="nc" id="L130">        try (Connection connection = databaseConnection.connect()) {</span>
+
+<span class="nc" id="L132">            connection.setAutoCommit(false);</span>
+
+            try {
+<span class="nc" id="L135">                rentalRepository.closeRental(connection, rentalId);</span>
+
+                // Keep the item unlisted if it was delisted while rented.
+<span class="nc bnc" id="L138" title="All 2 branches missed.">                if (item.getStatus() == ItemStatus.RENTED) {</span>
+<span class="nc" id="L139">                    itemRepository.updateStatus(</span>
+                            connection,
+<span class="nc" id="L141">                            item.getId(),</span>
+                            ItemStatus.AVAILABLE);
+                }
+
+<span class="nc" id="L145">                connection.commit();</span>
+
+<span class="nc" id="L147">            } catch (SQLException | RuntimeException e) {</span>
+<span class="nc" id="L148">                connection.rollback();</span>
+<span class="nc" id="L149">                throw e;</span>
+<span class="nc" id="L150">            }</span>
+        }
+<span class="nc" id="L152">    }</span>
+
+    public List&lt;RentalDetails&gt; getActiveRentals(int ownerId) throws SQLException {
+<span class="nc" id="L155">        return rentalRepository.findAllActiveRentalDetailsByOwnerId(ownerId);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

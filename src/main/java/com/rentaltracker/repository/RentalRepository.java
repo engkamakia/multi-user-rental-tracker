@@ -412,6 +412,7 @@ public class RentalRepository {
                     rentals.rental_id,
                     listed_items.item_name,
                     users.username,
+                    rentals.start_time,
                     rentals.due_date,
                     rentals.status
                 FROM rentals
@@ -441,15 +442,19 @@ public class RentalRepository {
 
                     String renterUsername = resultSet.getString("username");
 
-                    String dueDateText = resultSet.getString("due_date");
-
+                    LocalDateTime startTime;
                     LocalDateTime dueDate;
 
                     try {
-                        dueDate = LocalDateTime.parse(dueDateText);
+                        startTime = LocalDateTime.parse(
+                                resultSet.getString("start_time"));
+
+                        dueDate = LocalDateTime.parse(
+                                resultSet.getString("due_date"));
+
                     } catch (DateTimeParseException e) {
                         throw new DataMappingException(
-                                "Invalid rental due date in database.",
+                                "Invalid rental date in database.",
                                 e);
                     }
 
@@ -458,6 +463,7 @@ public class RentalRepository {
                     try {
                         status = RentalStatus.valueOf(
                                 resultSet.getString("status"));
+
                     } catch (IllegalArgumentException e) {
                         throw new DataMappingException(
                                 "Invalid rental status in database.",
@@ -468,6 +474,7 @@ public class RentalRepository {
                             rentalId,
                             itemName,
                             renterUsername,
+                            startTime,
                             dueDate,
                             status);
 
@@ -478,4 +485,5 @@ public class RentalRepository {
 
         return rentalDetailsList;
     }
+
 }

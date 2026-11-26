@@ -24,8 +24,7 @@ public class ConsoleMenu {
             Scanner scanner,
             User owner,
             ItemService itemService,
-            RentalService rentalService
-    ) {
+            RentalService rentalService) {
         this.scanner = scanner;
         this.owner = owner;
         this.itemService = itemService;
@@ -110,8 +109,7 @@ public class ConsoleMenu {
                     owner.getId(),
                     name,
                     description,
-                    costPerDay
-            );
+                    costPerDay);
 
             System.out.println("Item listed successfully!");
 
@@ -131,8 +129,7 @@ public class ConsoleMenu {
 
         while (true) {
 
-            List<Item> items =
-                    itemService.getOwnerInventory(owner.getId());
+            List<Item> items = itemService.getOwnerInventory(owner.getId());
 
             if (items.isEmpty()) {
                 System.out.println("\nYou have not listed any items yet.");
@@ -140,8 +137,7 @@ public class ConsoleMenu {
             }
 
             int totalPages = (int) Math.ceil(
-                    (double) items.size() / PAGE_SIZE
-            );
+                    (double) items.size() / PAGE_SIZE);
 
             if (page >= totalPages) {
                 page = totalPages - 1;
@@ -159,10 +155,9 @@ public class ConsoleMenu {
 
                 System.out.println(
                         (i - start + 1) + ") "
-                        + item.getName()
-                        + " - "
-                        + item.getStatus().name().toLowerCase()
-                );
+                                + item.getName()
+                                + " - "
+                                + item.getStatus().name().toLowerCase());
             }
 
             System.out.println("0) Back to menu");
@@ -243,8 +238,7 @@ public class ConsoleMenu {
 
                     itemService.relistItem(
                             item.getId(),
-                            owner.getId()
-                    );
+                            owner.getId());
 
                     System.out.println("Item relisted successfully!");
 
@@ -252,8 +246,7 @@ public class ConsoleMenu {
 
                     itemService.delistItem(
                             item.getId(),
-                            owner.getId()
-                    );
+                            owner.getId());
 
                     System.out.println("Item delisted successfully!");
                 }
@@ -276,8 +269,7 @@ public class ConsoleMenu {
 
         System.out.println("\n=== Record a rental ===");
 
-        List<Item> items =
-                itemService.getAvailableItems(owner.getId());
+        List<Item> items = itemService.getAvailableItems(owner.getId());
 
         if (items.isEmpty()) {
             System.out.println("There are no available items to rent.");
@@ -289,8 +281,7 @@ public class ConsoleMenu {
         while (true) {
 
             int totalPages = (int) Math.ceil(
-                    (double) items.size() / PAGE_SIZE
-            );
+                    (double) items.size() / PAGE_SIZE);
 
             int start = page * PAGE_SIZE;
             int end = Math.min(start + PAGE_SIZE, items.size());
@@ -304,11 +295,10 @@ public class ConsoleMenu {
 
                 System.out.println(
                         (i - start + 1) + ") "
-                        + item.getName()
-                        + " - "
-                        + item.getCostPerDay()
-                        + " per day"
-                );
+                                + item.getName()
+                                + " - "
+                                + item.getCostPerDay()
+                                + " per day");
             }
 
             System.out.println("0) Back to menu");
@@ -359,8 +349,7 @@ public class ConsoleMenu {
                         selectedItem.getId(),
                         owner.getId(),
                         renterUsername,
-                        rentalDays
-                );
+                        rentalDays);
 
                 System.out.println("Rental recorded successfully!");
                 return;
@@ -380,8 +369,7 @@ public class ConsoleMenu {
 
         System.out.println("\n=== Confirm a return ===");
 
-        List<RentalDetails> rentals =
-                rentalService.getActiveRentals(owner.getId());
+        List<RentalDetails> rentals = rentalService.getActiveRentals(owner.getId());
 
         if (rentals.isEmpty()) {
             System.out.println("There are no active rentals.");
@@ -393,8 +381,7 @@ public class ConsoleMenu {
         while (true) {
 
             int totalPages = (int) Math.ceil(
-                    (double) rentals.size() / PAGE_SIZE
-            );
+                    (double) rentals.size() / PAGE_SIZE);
 
             int start = page * PAGE_SIZE;
             int end = Math.min(start + PAGE_SIZE, rentals.size());
@@ -408,10 +395,9 @@ public class ConsoleMenu {
 
                 System.out.println(
                         (i - start + 1) + ") "
-                        + rental.getItemName()
-                        + " - rented by "
-                        + rental.getRenterUsername()
-                );
+                                + rental.getItemName()
+                                + " - rented by "
+                                + rental.getRenterUsername());
             }
 
             System.out.println("0) Back to menu");
@@ -450,21 +436,19 @@ public class ConsoleMenu {
                     continue;
                 }
 
-                RentalDetails rental =
-                        rentals.get(start + selected - 1);
+                RentalDetails rental = rentals.get(start + selected - 1);
 
                 System.out.println("\n=== Rental details ===");
                 System.out.println("Item: " + rental.getItemName());
                 System.out.println("Renter: " + rental.getRenterUsername());
+                System.out.println("Start time: " + rental.getStartTime());
                 System.out.println("Due date: " + rental.getDueDate());
                 System.out.println(
-                        "Status: " + rental.getStatus().name().toLowerCase()
-                );
+                        "Status: " + rental.getStatus().name().toLowerCase());
 
                 System.out.print("\nConfirm this return? (y/n): ");
 
-                String confirmation =
-                        scanner.nextLine().trim();
+                String confirmation = scanner.nextLine().trim();
 
                 if (confirmation.equalsIgnoreCase("y")) {
 

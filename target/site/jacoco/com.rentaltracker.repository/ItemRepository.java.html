@@ -89,8 +89,8 @@ public class ItemRepository {
 
                     try {
 <span class="fc" id="L91">                        status = ItemStatus.valueOf(resultSet.getString(&quot;status&quot;));</span>
-<span class="fc" id="L92">                    } catch (IllegalArgumentException e) {</span>
-<span class="fc" id="L93">                        throw new DataMappingException(</span>
+<span class="nc" id="L92">                    } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L93">                        throw new DataMappingException(</span>
                                 &quot;Invalid item status in database.&quot;,
                                 e);
 <span class="fc" id="L96">                    }</span>
@@ -202,5 +202,26 @@ public class ItemRepository {
             }
         }
 <span class="fc" id="L204">    }</span>
+
+    public void updateStatus(
+            Connection connection,
+            int itemId,
+            ItemStatus status) throws SQLException {
+
+<span class="nc" id="L211">        String sql = &quot;UPDATE listed_items SET status = ? WHERE item_id = ?&quot;;</span>
+
+<span class="nc" id="L213">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+
+<span class="nc" id="L215">            statement.setString(1, status.name());</span>
+<span class="nc" id="L216">            statement.setInt(2, itemId);</span>
+
+<span class="nc" id="L218">            int rowsUpdated = statement.executeUpdate();</span>
+
+<span class="nc bnc" id="L220" title="All 2 branches missed.">            if (rowsUpdated == 0) {</span>
+<span class="nc" id="L221">                throw new RecordNotFoundException(</span>
+                        &quot;Item not found with ID: &quot; + itemId);
+            }
+        }
+<span class="nc" id="L225">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

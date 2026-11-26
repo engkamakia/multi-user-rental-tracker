@@ -39,8 +39,8 @@ public class RentalRepository {
                 &quot;&quot;&quot;;
 
 <span class="fc" id="L41">        try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L42">             PreparedStatement statement = connection.prepareStatement(</span>
-                     sql, Statement.RETURN_GENERATED_KEYS)) {
+<span class="fc" id="L42">                PreparedStatement statement = connection.prepareStatement(</span>
+                        sql, Statement.RETURN_GENERATED_KEYS)) {
 
 <span class="fc" id="L45">            statement.setInt(1, rental.getItemId());</span>
 <span class="fc" id="L46">            statement.setInt(2, rental.getRenterId());</span>
@@ -61,201 +61,212 @@ public class RentalRepository {
 <span class="nc bnc" id="L61" title="All 2 branches missed.">            if (e.getErrorCode() == 19) {</span>
 <span class="nc" id="L62">                throw new DatabaseConstraintException(</span>
                         &quot;Cannot save rental because the item or renter does not exist, or a database constraint was violated.&quot;,
-                        e
-                );
+                        e);
             }
 
-<span class="nc" id="L68">            throw new DatabaseOperationException(</span>
+<span class="nc" id="L67">            throw new DatabaseOperationException(</span>
                     &quot;Failed to save rental.&quot;,
-                    e
-            );
-<span class="nc" id="L72">        }</span>
+                    e);
+<span class="nc" id="L70">        }</span>
 
-<span class="nc" id="L74">        throw new DatabaseOperationException(</span>
+<span class="nc" id="L72">        throw new DatabaseOperationException(</span>
                 &quot;Failed to save rental: no ID was generated.&quot;,
-                new SQLException(&quot;No generated ID was returned.&quot;)
-        );
+                new SQLException(&quot;No generated ID was returned.&quot;));
+    }
+
+    public int save(Connection connection, Rental rental)
+            throws SQLException {
+
+<span class="nc" id="L80">        String sql = &quot;&quot;&quot;</span>
+                INSERT INTO rentals
+                (item_id, renter_id, start_time, due_date, status)
+                VALUES (?, ?, ?, ?, ?)
+                &quot;&quot;&quot;;
+
+<span class="nc" id="L86">        try (PreparedStatement statement = connection.prepareStatement(</span>
+                sql, Statement.RETURN_GENERATED_KEYS)) {
+
+<span class="nc" id="L89">            statement.setInt(1, rental.getItemId());</span>
+<span class="nc" id="L90">            statement.setInt(2, rental.getRenterId());</span>
+<span class="nc" id="L91">            statement.setString(3, rental.getStartTime().toString());</span>
+<span class="nc" id="L92">            statement.setString(4, rental.getDueDate().toString());</span>
+<span class="nc" id="L93">            statement.setString(5, rental.getStatus().name());</span>
+
+<span class="nc" id="L95">            statement.executeUpdate();</span>
+
+<span class="nc" id="L97">            try (ResultSet resultSet = statement.getGeneratedKeys()) {</span>
+<span class="nc bnc" id="L98" title="All 2 branches missed.">                if (resultSet.next()) {</span>
+<span class="nc" id="L99">                    return resultSet.getInt(1);</span>
+                }
+<span class="nc bnc" id="L101" title="All 2 branches missed.">            }</span>
+<span class="nc bnc" id="L102" title="All 2 branches missed.">        }</span>
+
+<span class="nc" id="L104">        throw new SQLException(&quot;Failed to save rental: no ID was generated.&quot;);</span>
     }
 
     public Rental findById(int id) throws SQLException {
 
-<span class="fc" id="L82">        String sql = &quot;SELECT * FROM rentals WHERE rental_id = ?&quot;;</span>
+<span class="fc" id="L109">        String sql = &quot;SELECT * FROM rentals WHERE rental_id = ?&quot;;</span>
 
-<span class="fc" id="L84">        try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L85">             PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L111">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L112">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="fc" id="L87">            statement.setInt(1, id);</span>
+<span class="fc" id="L114">            statement.setInt(1, id);</span>
 
-<span class="fc" id="L89">            try (ResultSet resultSet = statement.executeQuery()) {</span>
+<span class="fc" id="L116">            try (ResultSet resultSet = statement.executeQuery()) {</span>
 
-<span class="fc bfc" id="L91" title="All 2 branches covered.">                if (resultSet.next()) {</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">                if (resultSet.next()) {</span>
 
-<span class="fc" id="L93">                    int rentalId = resultSet.getInt(&quot;rental_id&quot;);</span>
-<span class="fc" id="L94">                    int itemId = resultSet.getInt(&quot;item_id&quot;);</span>
-<span class="fc" id="L95">                    int renterId = resultSet.getInt(&quot;renter_id&quot;);</span>
+<span class="fc" id="L120">                    int rentalId = resultSet.getInt(&quot;rental_id&quot;);</span>
+<span class="fc" id="L121">                    int itemId = resultSet.getInt(&quot;item_id&quot;);</span>
+<span class="fc" id="L122">                    int renterId = resultSet.getInt(&quot;renter_id&quot;);</span>
 
                     LocalDateTime startTime;
 
                     try {
-<span class="fc" id="L100">                        startTime = LocalDateTime.parse(</span>
-<span class="fc" id="L101">                                resultSet.getString(&quot;start_time&quot;)</span>
-                        );
-<span class="fc" id="L103">                    } catch (DateTimeParseException e) {</span>
-<span class="fc" id="L104">                        throw new DataMappingException(</span>
+<span class="fc" id="L127">                        startTime = LocalDateTime.parse(</span>
+<span class="fc" id="L128">                                resultSet.getString(&quot;start_time&quot;));</span>
+<span class="fc" id="L129">                    } catch (DateTimeParseException e) {</span>
+<span class="fc" id="L130">                        throw new DataMappingException(</span>
                                 &quot;Invalid rental start time in database.&quot;,
-                                e
-                        );
-<span class="fc" id="L108">                    }</span>
+                                e);
+<span class="fc" id="L133">                    }</span>
 
                     LocalDateTime dueDate;
 
                     try {
-<span class="fc" id="L113">                        dueDate = LocalDateTime.parse(</span>
-<span class="fc" id="L114">                                resultSet.getString(&quot;due_date&quot;)</span>
-                        );
-<span class="fc" id="L116">                    } catch (DateTimeParseException e) {</span>
-<span class="fc" id="L117">                        throw new DataMappingException(</span>
+<span class="fc" id="L138">                        dueDate = LocalDateTime.parse(</span>
+<span class="fc" id="L139">                                resultSet.getString(&quot;due_date&quot;));</span>
+<span class="fc" id="L140">                    } catch (DateTimeParseException e) {</span>
+<span class="fc" id="L141">                        throw new DataMappingException(</span>
                                 &quot;Invalid rental due date in database.&quot;,
-                                e
-                        );
-<span class="fc" id="L121">                    }</span>
+                                e);
+<span class="fc" id="L144">                    }</span>
 
-<span class="fc" id="L123">                    String returnedAtText = resultSet.getString(&quot;returned_at&quot;);</span>
+<span class="fc" id="L146">                    String returnedAtText = resultSet.getString(&quot;returned_at&quot;);</span>
 
-<span class="fc" id="L125">                    LocalDateTime returnedAt = null;</span>
+<span class="fc" id="L148">                    LocalDateTime returnedAt = null;</span>
 
-<span class="fc bfc" id="L127" title="All 2 branches covered.">                    if (returnedAtText != null) {</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">                    if (returnedAtText != null) {</span>
                         try {
-<span class="fc" id="L129">                            returnedAt = LocalDateTime.parse(returnedAtText);</span>
-<span class="fc" id="L130">                        } catch (DateTimeParseException e) {</span>
-<span class="fc" id="L131">                            throw new DataMappingException(</span>
+<span class="fc" id="L152">                            returnedAt = LocalDateTime.parse(returnedAtText);</span>
+<span class="fc" id="L153">                        } catch (DateTimeParseException e) {</span>
+<span class="fc" id="L154">                            throw new DataMappingException(</span>
                                     &quot;Invalid rental return date in database.&quot;,
-                                    e
-                            );
-<span class="fc" id="L135">                        }</span>
+                                    e);
+<span class="fc" id="L157">                        }</span>
                     }
 
                     RentalStatus status;
 
                     try {
-<span class="fc" id="L141">                        status = RentalStatus.valueOf(</span>
-<span class="fc" id="L142">                                resultSet.getString(&quot;status&quot;)</span>
-                        );
-<span class="nc" id="L144">                    } catch (IllegalArgumentException e) {</span>
-<span class="nc" id="L145">                        throw new DataMappingException(</span>
+<span class="fc" id="L163">                        status = RentalStatus.valueOf(</span>
+<span class="fc" id="L164">                                resultSet.getString(&quot;status&quot;));</span>
+<span class="nc" id="L165">                    } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L166">                        throw new DataMappingException(</span>
                                 &quot;Invalid rental status in database.&quot;,
-                                e
-                        );
-<span class="fc" id="L149">                    }</span>
+                                e);
+<span class="fc" id="L169">                    }</span>
 
-<span class="fc" id="L151">                    return new Rental(</span>
+<span class="fc" id="L171">                    return new Rental(</span>
                             rentalId,
                             itemId,
                             renterId,
                             startTime,
                             dueDate,
                             returnedAt,
-                            status
-                    );
+                            status);
                 }
-<span class="pc bpc" id="L161" title="1 of 2 branches missed.">            }</span>
-<span class="pc bpc" id="L162" title="2 of 4 branches missed.">        }</span>
+<span class="pc bpc" id="L180" title="1 of 2 branches missed.">            }</span>
+<span class="pc bpc" id="L181" title="2 of 4 branches missed.">        }</span>
 
-<span class="fc" id="L164">        return null;</span>
+<span class="fc" id="L183">        return null;</span>
     }
 
     public Rental findActiveByItemId(int itemId) throws SQLException {
 
-<span class="fc" id="L169">        String sql = &quot;&quot;&quot;</span>
+<span class="fc" id="L188">        String sql = &quot;&quot;&quot;</span>
                 SELECT * FROM rentals
                 WHERE item_id = ? AND status = 'ACTIVE'
                 &quot;&quot;&quot;;
 
-<span class="fc" id="L174">        try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L175">             PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L193">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L194">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="fc" id="L177">            statement.setInt(1, itemId);</span>
+<span class="fc" id="L196">            statement.setInt(1, itemId);</span>
 
-<span class="fc" id="L179">            try (ResultSet resultSet = statement.executeQuery()) {</span>
+<span class="fc" id="L198">            try (ResultSet resultSet = statement.executeQuery()) {</span>
 
-<span class="fc bfc" id="L181" title="All 2 branches covered.">                if (resultSet.next()) {</span>
+<span class="fc bfc" id="L200" title="All 2 branches covered.">                if (resultSet.next()) {</span>
 
-<span class="fc" id="L183">                    int rentalId = resultSet.getInt(&quot;rental_id&quot;);</span>
-<span class="fc" id="L184">                    int renterId = resultSet.getInt(&quot;renter_id&quot;);</span>
+<span class="fc" id="L202">                    int rentalId = resultSet.getInt(&quot;rental_id&quot;);</span>
+<span class="fc" id="L203">                    int renterId = resultSet.getInt(&quot;renter_id&quot;);</span>
 
                     LocalDateTime startTime;
 
                     try {
-<span class="fc" id="L189">                        startTime = LocalDateTime.parse(</span>
-<span class="fc" id="L190">                                resultSet.getString(&quot;start_time&quot;)</span>
-                        );
-<span class="fc" id="L192">                    } catch (DateTimeParseException e) {</span>
-<span class="fc" id="L193">                        throw new DataMappingException(</span>
+<span class="fc" id="L208">                        startTime = LocalDateTime.parse(</span>
+<span class="fc" id="L209">                                resultSet.getString(&quot;start_time&quot;));</span>
+<span class="fc" id="L210">                    } catch (DateTimeParseException e) {</span>
+<span class="fc" id="L211">                        throw new DataMappingException(</span>
                                 &quot;Invalid rental start time in database.&quot;,
-                                e
-                        );
-<span class="fc" id="L197">                    }</span>
+                                e);
+<span class="fc" id="L214">                    }</span>
 
                     LocalDateTime dueDate;
 
                     try {
-<span class="fc" id="L202">                        dueDate = LocalDateTime.parse(</span>
-<span class="fc" id="L203">                                resultSet.getString(&quot;due_date&quot;)</span>
-                        );
-<span class="fc" id="L205">                    } catch (DateTimeParseException e) {</span>
-<span class="fc" id="L206">                        throw new DataMappingException(</span>
+<span class="fc" id="L219">                        dueDate = LocalDateTime.parse(</span>
+<span class="fc" id="L220">                                resultSet.getString(&quot;due_date&quot;));</span>
+<span class="fc" id="L221">                    } catch (DateTimeParseException e) {</span>
+<span class="fc" id="L222">                        throw new DataMappingException(</span>
                                 &quot;Invalid rental due date in database.&quot;,
-                                e
-                        );
-<span class="fc" id="L210">                    }</span>
+                                e);
+<span class="fc" id="L225">                    }</span>
 
-<span class="fc" id="L212">                    String returnedAtText = resultSet.getString(&quot;returned_at&quot;);</span>
+<span class="fc" id="L227">                    String returnedAtText = resultSet.getString(&quot;returned_at&quot;);</span>
 
-<span class="fc" id="L214">                    LocalDateTime returnedAt = null;</span>
+<span class="fc" id="L229">                    LocalDateTime returnedAt = null;</span>
 
-<span class="fc bfc" id="L216" title="All 2 branches covered.">                    if (returnedAtText != null) {</span>
+<span class="fc bfc" id="L231" title="All 2 branches covered.">                    if (returnedAtText != null) {</span>
                         try {
-<span class="nc" id="L218">                            returnedAt = LocalDateTime.parse(returnedAtText);</span>
-<span class="fc" id="L219">                        } catch (DateTimeParseException e) {</span>
-<span class="fc" id="L220">                            throw new DataMappingException(</span>
+<span class="nc" id="L233">                            returnedAt = LocalDateTime.parse(returnedAtText);</span>
+<span class="fc" id="L234">                        } catch (DateTimeParseException e) {</span>
+<span class="fc" id="L235">                            throw new DataMappingException(</span>
                                     &quot;Invalid rental return date in database.&quot;,
-                                    e
-                            );
-<span class="nc" id="L224">                        }</span>
+                                    e);
+<span class="nc" id="L238">                        }</span>
                     }
 
                     RentalStatus status;
 
                     try {
-<span class="fc" id="L230">                        status = RentalStatus.valueOf(</span>
-<span class="fc" id="L231">                                resultSet.getString(&quot;status&quot;)</span>
-                        );
-<span class="nc" id="L233">                    } catch (IllegalArgumentException e) {</span>
-<span class="nc" id="L234">                        throw new DataMappingException(</span>
+<span class="fc" id="L244">                        status = RentalStatus.valueOf(</span>
+<span class="fc" id="L245">                                resultSet.getString(&quot;status&quot;));</span>
+<span class="nc" id="L246">                    } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L247">                        throw new DataMappingException(</span>
                                 &quot;Invalid rental status in database.&quot;,
-                                e
-                        );
-<span class="fc" id="L238">                    }</span>
+                                e);
+<span class="fc" id="L250">                    }</span>
 
-<span class="fc" id="L240">                    return new Rental(</span>
+<span class="fc" id="L252">                    return new Rental(</span>
                             rentalId,
                             itemId,
                             renterId,
                             startTime,
                             dueDate,
                             returnedAt,
-                            status
-                    );
+                            status);
                 }
-<span class="pc bpc" id="L250" title="1 of 2 branches missed.">            }</span>
-<span class="pc bpc" id="L251" title="2 of 4 branches missed.">        }</span>
+<span class="pc bpc" id="L261" title="1 of 2 branches missed.">            }</span>
+<span class="pc bpc" id="L262" title="2 of 4 branches missed.">        }</span>
 
-<span class="fc" id="L253">        return null;</span>
+<span class="fc" id="L264">        return null;</span>
     }
 
     public void closeRental(int rentalId) throws SQLException {
 
-<span class="fc" id="L258">        String sql = &quot;&quot;&quot;</span>
+<span class="fc" id="L269">        String sql = &quot;&quot;&quot;</span>
                 UPDATE rentals
                 SET status = 'CLOSED',
                     returned_at = ?
@@ -263,25 +274,48 @@ public class RentalRepository {
                 AND status = 'ACTIVE'
                 &quot;&quot;&quot;;
 
-<span class="fc" id="L266">        try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L267">             PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L277">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L278">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="fc" id="L269">            statement.setString(1, LocalDateTime.now().toString());</span>
-<span class="fc" id="L270">            statement.setInt(2, rentalId);</span>
+<span class="fc" id="L280">            statement.setString(1, LocalDateTime.now().toString());</span>
+<span class="fc" id="L281">            statement.setInt(2, rentalId);</span>
 
-<span class="fc" id="L272">            int rowsUpdated = statement.executeUpdate();</span>
+<span class="fc" id="L283">            int rowsUpdated = statement.executeUpdate();</span>
 
-<span class="fc bfc" id="L274" title="All 2 branches covered.">            if (rowsUpdated == 0) {</span>
-<span class="fc" id="L275">                throw new RecordNotFoundException(</span>
-                        &quot;Active rental not found with ID: &quot; + rentalId
-                );
+<span class="fc bfc" id="L285" title="All 2 branches covered.">            if (rowsUpdated == 0) {</span>
+<span class="fc" id="L286">                throw new RecordNotFoundException(</span>
+                        &quot;Active rental not found with ID: &quot; + rentalId);
             }
         }
-<span class="fc" id="L280">    }</span>
+<span class="fc" id="L290">    }</span>
+
+    public void closeRental(
+            Connection connection,
+            int rentalId) throws SQLException {
+
+<span class="nc" id="L296">        String sql = &quot;&quot;&quot;</span>
+                UPDATE rentals
+                SET status = 'CLOSED', returned_at = ?
+                WHERE rental_id = ? AND status = 'ACTIVE'
+                &quot;&quot;&quot;;
+
+<span class="nc" id="L302">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+
+<span class="nc" id="L304">            statement.setString(1, LocalDateTime.now().toString());</span>
+<span class="nc" id="L305">            statement.setInt(2, rentalId);</span>
+
+<span class="nc" id="L307">            int rowsUpdated = statement.executeUpdate();</span>
+
+<span class="nc bnc" id="L309" title="All 2 branches missed.">            if (rowsUpdated == 0) {</span>
+<span class="nc" id="L310">                throw new RecordNotFoundException(</span>
+                        &quot;Active rental not found with ID: &quot; + rentalId);
+            }
+        }
+<span class="nc" id="L314">    }</span>
 
     public List&lt;Rental&gt; findAllActiveByOwnerId(int ownerId) throws SQLException {
 
-<span class="fc" id="L284">        String sql = &quot;&quot;&quot;</span>
+<span class="fc" id="L318">        String sql = &quot;&quot;&quot;</span>
                 SELECT rentals.*
                 FROM rentals
                 JOIN listed_items
@@ -291,101 +325,94 @@ public class RentalRepository {
                 ORDER BY rentals.due_date ASC
                 &quot;&quot;&quot;;
 
-<span class="fc" id="L294">        List&lt;Rental&gt; rentals = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L328">        List&lt;Rental&gt; rentals = new ArrayList&lt;&gt;();</span>
 
-<span class="fc" id="L296">        try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L297">             PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L330">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L331">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="fc" id="L299">            statement.setInt(1, ownerId);</span>
+<span class="fc" id="L333">            statement.setInt(1, ownerId);</span>
 
-<span class="fc" id="L301">            try (ResultSet resultSet = statement.executeQuery()) {</span>
+<span class="fc" id="L335">            try (ResultSet resultSet = statement.executeQuery()) {</span>
 
-<span class="fc bfc" id="L303" title="All 2 branches covered.">                while (resultSet.next()) {</span>
+<span class="fc bfc" id="L337" title="All 2 branches covered.">                while (resultSet.next()) {</span>
 
-<span class="fc" id="L305">                    int id = resultSet.getInt(&quot;rental_id&quot;);</span>
-<span class="fc" id="L306">                    int itemId = resultSet.getInt(&quot;item_id&quot;);</span>
-<span class="fc" id="L307">                    int renterId = resultSet.getInt(&quot;renter_id&quot;);</span>
+<span class="fc" id="L339">                    int id = resultSet.getInt(&quot;rental_id&quot;);</span>
+<span class="fc" id="L340">                    int itemId = resultSet.getInt(&quot;item_id&quot;);</span>
+<span class="fc" id="L341">                    int renterId = resultSet.getInt(&quot;renter_id&quot;);</span>
 
                     LocalDateTime startTime;
 
                     try {
-<span class="fc" id="L312">                        startTime = LocalDateTime.parse(</span>
-<span class="fc" id="L313">                                resultSet.getString(&quot;start_time&quot;)</span>
-                        );
-<span class="fc" id="L315">                    } catch (DateTimeParseException e) {</span>
-<span class="fc" id="L316">                        throw new DataMappingException(</span>
+<span class="fc" id="L346">                        startTime = LocalDateTime.parse(</span>
+<span class="fc" id="L347">                                resultSet.getString(&quot;start_time&quot;));</span>
+<span class="fc" id="L348">                    } catch (DateTimeParseException e) {</span>
+<span class="fc" id="L349">                        throw new DataMappingException(</span>
                                 &quot;Invalid rental start time in database.&quot;,
-                                e
-                        );
-<span class="fc" id="L320">                    }</span>
+                                e);
+<span class="fc" id="L352">                    }</span>
 
                     LocalDateTime dueDate;
 
                     try {
-<span class="fc" id="L325">                        dueDate = LocalDateTime.parse(</span>
-<span class="fc" id="L326">                                resultSet.getString(&quot;due_date&quot;)</span>
-                        );
-<span class="fc" id="L328">                    } catch (DateTimeParseException e) {</span>
-<span class="fc" id="L329">                        throw new DataMappingException(</span>
+<span class="fc" id="L357">                        dueDate = LocalDateTime.parse(</span>
+<span class="fc" id="L358">                                resultSet.getString(&quot;due_date&quot;));</span>
+<span class="fc" id="L359">                    } catch (DateTimeParseException e) {</span>
+<span class="fc" id="L360">                        throw new DataMappingException(</span>
                                 &quot;Invalid rental due date in database.&quot;,
-                                e
-                        );
-<span class="fc" id="L333">                    }</span>
+                                e);
+<span class="fc" id="L363">                    }</span>
 
-<span class="fc" id="L335">                    String returnedAtText = resultSet.getString(&quot;returned_at&quot;);</span>
+<span class="fc" id="L365">                    String returnedAtText = resultSet.getString(&quot;returned_at&quot;);</span>
 
-<span class="fc" id="L337">                    LocalDateTime returnedAt = null;</span>
+<span class="fc" id="L367">                    LocalDateTime returnedAt = null;</span>
 
-<span class="fc bfc" id="L339" title="All 2 branches covered.">                    if (returnedAtText != null) {</span>
+<span class="fc bfc" id="L369" title="All 2 branches covered.">                    if (returnedAtText != null) {</span>
                         try {
-<span class="nc" id="L341">                            returnedAt = LocalDateTime.parse(returnedAtText);</span>
-<span class="fc" id="L342">                        } catch (DateTimeParseException e) {</span>
-<span class="fc" id="L343">                            throw new DataMappingException(</span>
+<span class="nc" id="L371">                            returnedAt = LocalDateTime.parse(returnedAtText);</span>
+<span class="fc" id="L372">                        } catch (DateTimeParseException e) {</span>
+<span class="fc" id="L373">                            throw new DataMappingException(</span>
                                     &quot;Invalid rental return date in database.&quot;,
-                                    e
-                            );
-<span class="nc" id="L347">                        }</span>
+                                    e);
+<span class="nc" id="L376">                        }</span>
                     }
 
                     RentalStatus status;
 
                     try {
-<span class="fc" id="L353">                        status = RentalStatus.valueOf(</span>
-<span class="fc" id="L354">                                resultSet.getString(&quot;status&quot;)</span>
-                        );
-<span class="nc" id="L356">                    } catch (IllegalArgumentException e) {</span>
-<span class="nc" id="L357">                        throw new DataMappingException(</span>
+<span class="fc" id="L382">                        status = RentalStatus.valueOf(</span>
+<span class="fc" id="L383">                                resultSet.getString(&quot;status&quot;));</span>
+<span class="nc" id="L384">                    } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L385">                        throw new DataMappingException(</span>
                                 &quot;Invalid rental status in database.&quot;,
-                                e
-                        );
-<span class="fc" id="L361">                    }</span>
+                                e);
+<span class="fc" id="L388">                    }</span>
 
-<span class="fc" id="L363">                    Rental rental = new Rental(</span>
+<span class="fc" id="L390">                    Rental rental = new Rental(</span>
                             id,
                             itemId,
                             renterId,
                             startTime,
                             dueDate,
                             returnedAt,
-                            status
-                    );
+                            status);
 
-<span class="fc" id="L373">                    rentals.add(rental);</span>
-<span class="fc" id="L374">                }</span>
+<span class="fc" id="L399">                    rentals.add(rental);</span>
+<span class="fc" id="L400">                }</span>
             }
         }
 
-<span class="fc" id="L378">        return rentals;</span>
+<span class="fc" id="L404">        return rentals;</span>
     }
 
     public List&lt;RentalDetails&gt; findAllActiveRentalDetailsByOwnerId(int ownerId)
             throws SQLException {
 
-<span class="fc" id="L384">        String sql = &quot;&quot;&quot;</span>
+<span class="fc" id="L410">        String sql = &quot;&quot;&quot;</span>
                 SELECT
                     rentals.rental_id,
                     listed_items.item_name,
                     users.username,
+                    rentals.start_time,
                     rentals.due_date,
                     rentals.status
                 FROM rentals
@@ -398,63 +425,66 @@ public class RentalRepository {
                 ORDER BY rentals.due_date ASC
                 &quot;&quot;&quot;;
 
-<span class="fc" id="L401">        List&lt;RentalDetails&gt; rentalDetailsList = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L428">        List&lt;RentalDetails&gt; rentalDetailsList = new ArrayList&lt;&gt;();</span>
 
-<span class="fc" id="L403">        try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L404">             PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L430">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L431">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="fc" id="L406">            statement.setInt(1, ownerId);</span>
+<span class="fc" id="L433">            statement.setInt(1, ownerId);</span>
 
-<span class="fc" id="L408">            try (ResultSet resultSet = statement.executeQuery()) {</span>
+<span class="fc" id="L435">            try (ResultSet resultSet = statement.executeQuery()) {</span>
 
-<span class="fc bfc" id="L410" title="All 2 branches covered.">                while (resultSet.next()) {</span>
+<span class="fc bfc" id="L437" title="All 2 branches covered.">                while (resultSet.next()) {</span>
 
-<span class="fc" id="L412">                    int rentalId = resultSet.getInt(&quot;rental_id&quot;);</span>
+<span class="fc" id="L439">                    int rentalId = resultSet.getInt(&quot;rental_id&quot;);</span>
 
-<span class="fc" id="L414">                    String itemName = resultSet.getString(&quot;item_name&quot;);</span>
+<span class="fc" id="L441">                    String itemName = resultSet.getString(&quot;item_name&quot;);</span>
 
-<span class="fc" id="L416">                    String renterUsername = resultSet.getString(&quot;username&quot;);</span>
+<span class="fc" id="L443">                    String renterUsername = resultSet.getString(&quot;username&quot;);</span>
 
-<span class="fc" id="L418">                    String dueDateText = resultSet.getString(&quot;due_date&quot;);</span>
-
+                    LocalDateTime startTime;
                     LocalDateTime dueDate;
 
                     try {
-<span class="fc" id="L423">                        dueDate = LocalDateTime.parse(dueDateText);</span>
-<span class="fc" id="L424">                    } catch (DateTimeParseException e) {</span>
-<span class="fc" id="L425">                        throw new DataMappingException(</span>
-                                &quot;Invalid rental due date in database.&quot;,
-                                e
-                        );
-<span class="fc" id="L429">                    }</span>
+<span class="fc" id="L449">                        startTime = LocalDateTime.parse(</span>
+<span class="fc" id="L450">                                resultSet.getString(&quot;start_time&quot;));</span>
+
+<span class="fc" id="L452">                        dueDate = LocalDateTime.parse(</span>
+<span class="fc" id="L453">                                resultSet.getString(&quot;due_date&quot;));</span>
+
+<span class="fc" id="L455">                    } catch (DateTimeParseException e) {</span>
+<span class="fc" id="L456">                        throw new DataMappingException(</span>
+                                &quot;Invalid rental date in database.&quot;,
+                                e);
+<span class="fc" id="L459">                    }</span>
 
                     RentalStatus status;
 
                     try {
-<span class="fc" id="L434">                        status = RentalStatus.valueOf(</span>
-<span class="fc" id="L435">                                resultSet.getString(&quot;status&quot;)</span>
-                        );
-<span class="nc" id="L437">                    } catch (IllegalArgumentException e) {</span>
-<span class="nc" id="L438">                        throw new DataMappingException(</span>
-                                &quot;Invalid rental status in database.&quot;,
-                                e
-                        );
-<span class="fc" id="L442">                    }</span>
+<span class="fc" id="L464">                        status = RentalStatus.valueOf(</span>
+<span class="fc" id="L465">                                resultSet.getString(&quot;status&quot;));</span>
 
-<span class="fc" id="L444">                    RentalDetails rentalDetails = new RentalDetails(</span>
+<span class="nc" id="L467">                    } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L468">                        throw new DataMappingException(</span>
+                                &quot;Invalid rental status in database.&quot;,
+                                e);
+<span class="fc" id="L471">                    }</span>
+
+<span class="fc" id="L473">                    RentalDetails rentalDetails = new RentalDetails(</span>
                             rentalId,
                             itemName,
                             renterUsername,
+                            startTime,
                             dueDate,
-                            status
-                    );
+                            status);
 
-<span class="fc" id="L452">                    rentalDetailsList.add(rentalDetails);</span>
-<span class="fc" id="L453">                }</span>
+<span class="fc" id="L481">                    rentalDetailsList.add(rentalDetails);</span>
+<span class="fc" id="L482">                }</span>
             }
         }
 
-<span class="fc" id="L457">        return rentalDetailsList;</span>
+<span class="fc" id="L486">        return rentalDetailsList;</span>
     }
+
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

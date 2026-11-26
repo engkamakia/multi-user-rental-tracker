@@ -66,7 +66,7 @@ public class DatabaseConnection {
 
 <span class="fc" id="L67">            try (Statement statement = connection.createStatement()) {</span>
 <span class="fc bfc" id="L68" title="All 2 branches covered.">                for (String sql : statements) {</span>
-<span class="pc bpc" id="L69" title="1 of 2 branches missed.">                    if (!sql.isBlank()) {</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">                    if (!sql.isBlank()) {</span>
 <span class="fc" id="L70">                        statement.execute(sql);</span>
                     }
                 }
