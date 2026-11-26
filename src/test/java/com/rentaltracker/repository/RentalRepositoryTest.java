@@ -713,4 +713,31 @@ class RentalRepositoryTest {
                 return new int[] { owner.getId(), itemId };
         }
 
+        @Test
+        void shouldRejectInvalidRentalStatus() throws SQLException {
+
+                int[] ids = insertRentalWithDates(
+                                LocalDateTime.now().toString(),
+                                LocalDateTime.now().plusDays(5).toString(),
+                                null);
+
+                String sql = """
+                                INSERT INTO rentals
+                                (item_id, renter_id, start_time, due_date, status)
+                                VALUES (?, ?, ?, ?, ?)
+                                """;
+
+                try (Connection connection = databaseConnection.connect();
+                                PreparedStatement statement = connection.prepareStatement(sql)) {
+
+                        statement.setInt(1, ids[1]);
+                        statement.setInt(2, 2);
+                        statement.setString(3, LocalDateTime.now().toString());
+                        statement.setString(4, LocalDateTime.now().plusDays(3).toString());
+                        statement.setString(5, "BROKEN");
+
+                        assertThrows(SQLException.class, statement::executeUpdate);
+                }
+        }
+
 }
