@@ -264,18 +264,17 @@ public class RentalRepository {
         return null;
     }
 
-    public void closeRental(int rentalId) throws SQLException {
+    public void closeRental(
+            Connection connection,
+            int rentalId) throws SQLException {
 
         String sql = """
                 UPDATE rentals
-                SET status = 'CLOSED',
-                    returned_at = ?
-                WHERE rental_id = ?
-                AND status = 'ACTIVE'
+                SET status = 'CLOSED', returned_at = ?
+                WHERE rental_id = ? AND status = 'ACTIVE'
                 """;
 
-        try (Connection connection = databaseConnection.connect();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, LocalDateTime.now().toString());
             statement.setInt(2, rentalId);
