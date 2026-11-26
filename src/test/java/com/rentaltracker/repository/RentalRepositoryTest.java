@@ -741,4 +741,59 @@ class RentalRepositoryTest {
                 }
         }
 
+        @Test
+        void shouldRejectRentalWithNonExistentItemOrRenter() throws SQLException {
+                UserRepository userRepository = new UserRepository(databaseConnection);
+                ItemRepository itemRepository = new ItemRepository(databaseConnection);
+
+                userRepository.save(new User(0, "owner", null));
+                userRepository.save(new User(0, "renter", null));
+
+                User owner = userRepository.findByUsername("owner");
+                User renter = userRepository.findByUsername("renter");
+
+                Item item = new Item(
+                                0,
+                                owner.getId(),
+                                "Bicycle",
+                                "Mountain bike",
+                                500.0,
+                                ItemStatus.AVAILABLE,
+                                LocalDateTime.now());
+
+                int itemId = itemRepository.save(item);
+
+                String sql = """
+                                INSERT INTO rentals
+                                (item_id, renter_id, start_time, due_date, status)
+                                VALUES (?, ?, ?, ?, ?)
+                                """;
+
+                // Try to use an item that does not exist.
+                try (Connection connection = databaseConnection.connect();
+                                PreparedStatement statement = connection.prepareStatement(sql)) {
+
+                        statement.setInt(1, 999);
+                        statement.setInt(2, renter.getId());
+                        statement.setString(3, LocalDateTime.now().toString());
+                        statement.setString(4, LocalDateTime.now().plusDays(3).toString());
+                        statement.setString(5, "ACTIVE");
+
+                        assertThrows(SQLException.class, statement::executeUpdate);
+                }
+
+                // Try to use a renter that does not exist.
+                try (Connection connection = databaseConnection.connect();
+                                PreparedStatement statement = connection.prepareStatement(sql)) {
+
+                        statement.setInt(1, itemId);
+                        statement.setInt(2, 999);
+                        statement.setString(3, LocalDateTime.now().toString());
+                        statement.setString(4, LocalDateTime.now().plusDays(3).toString());
+                        statement.setString(5, "ACTIVE");
+
+                        assertThrows(SQLException.class, statement::executeUpdate);
+                }
+        }
+
 }
