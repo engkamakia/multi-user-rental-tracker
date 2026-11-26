@@ -264,6 +264,31 @@ public class RentalRepository {
         return null;
     }
 
+    public void closeRental(int rentalId) throws SQLException {
+
+        String sql = """
+                UPDATE rentals
+                SET status = 'CLOSED',
+                    returned_at = ?
+                WHERE rental_id = ?
+                AND status = 'ACTIVE'
+                """;
+
+        try (Connection connection = databaseConnection.connect();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, LocalDateTime.now().toString());
+            statement.setInt(2, rentalId);
+
+            int rowsUpdated = statement.executeUpdate();
+
+            if (rowsUpdated == 0) {
+                throw new RecordNotFoundException(
+                        "Active rental not found with ID: " + rentalId);
+            }
+        }
+    }
+
     public void closeRental(
             Connection connection,
             int rentalId) throws SQLException {
