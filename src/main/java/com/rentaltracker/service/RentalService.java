@@ -128,7 +128,7 @@ public class RentalService {
             connection.setAutoCommit(false);
 
             try {
-                rentalRepository.closeRental(rentalId);
+                rentalRepository.closeRental(connection, rentalId);
 
                 // Keep the item unlisted if it was delisted while rented.
                 if (item.getStatus() == ItemStatus.RENTED) {
