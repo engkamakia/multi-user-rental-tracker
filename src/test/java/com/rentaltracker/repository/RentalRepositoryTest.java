@@ -548,6 +548,7 @@ class RentalRepositoryTest {
                 assertEquals("Bicycle", result.getItemName());
                 assertEquals("Peter", result.getRenterUsername());
                 assertEquals(dueDate, result.getDueDate());
+                assertEquals(startTime, result.getStartTime());
                 assertEquals(RentalStatus.ACTIVE, result.getStatus());
 
                 User anotherOwner = new User(0, "James", LocalDateTime.now());

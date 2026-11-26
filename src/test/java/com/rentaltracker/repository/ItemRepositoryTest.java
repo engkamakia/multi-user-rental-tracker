@@ -218,4 +218,27 @@ class ItemRepositoryTest {
                 }
         }
 
+        @Test
+        void shouldRejectItemWithMissingName() throws SQLException {
+
+                UserRepository userRepository = new UserRepository(databaseConnection);
+
+                userRepository.save(new User(0, "George", null));
+
+                User owner = userRepository.findByUsername("George");
+
+                Item item = new Item(
+                                0,
+                                owner.getId(),
+                                null,
+                                "Mountain bike",
+                                500.0,
+                                ItemStatus.AVAILABLE,
+                                LocalDateTime.now());
+
+                assertThrows(
+                                DatabaseConstraintException.class,
+                                () -> itemRepository.save(item));
+        }
+
 }
