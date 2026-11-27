@@ -1,26 +1,62 @@
 
 package com.rentaltracker.transport;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.nio.file.Path;
 import java.util.Scanner;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import com.rentaltracker.domain.User;
+import com.rentaltracker.infrastructure.DatabaseConnection;
+import com.rentaltracker.repository.ItemRepository;
+import com.rentaltracker.repository.RentalRepository;
+import com.rentaltracker.repository.UserRepository;
+import com.rentaltracker.service.ItemService;
 
 class ConsoleMenuTest {
 
     private ByteArrayOutputStream output;
     private PrintStream originalOutput;
 
+    @TempDir
+    private Path tempDir;
+
+    private DatabaseConnection databaseConnection;
+    private ItemService itemService;
+    private User owner;
+
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
+
         output = new ByteArrayOutputStream();
         originalOutput = System.out;
         System.setOut(new PrintStream(output));
+
+        String databaseUrl = "jdbc:sqlite:"
+                + tempDir.resolve("test.db").toAbsolutePath();
+
+        databaseConnection = new DatabaseConnection(databaseUrl);
+        databaseConnection.initializeDatabase();
+
+        UserRepository userRepository = new UserRepository(databaseConnection);
+        ItemRepository itemRepository = new ItemRepository(databaseConnection);
+
+        userRepository.save(new User(0, "George", null));
+        owner = userRepository.findByUsername("George");
+
+        RentalRepository rentalRepository = new RentalRepository(databaseConnection);
+
+        itemService = new ItemService(
+                itemRepository,
+                rentalRepository);
     }
 
     @AfterEach
@@ -77,5 +113,309 @@ class ConsoleMenuTest {
         assertTrue(output.toString().contains(
                 "Invalid choice. Please choose 1 to 5."));
         assertTrue(output.toString().contains("Goodbye!"));
+    }
+
+    @Test
+    void shouldListItemSuccessfully() {
+
+        ConsoleMenu menu = new ConsoleMenu(
+                new Scanner("1\nDrill\nElectric drill\n500\n5\n"),
+                owner,
+                itemService,
+                null);
+
+        menu.run();
+
+        assertTrue(output.toString().contains(
+                "Item listed successfully!"));
+
+        assertTrue(output.toString().contains("Goodbye!"));
+    }
+
+    @Test
+    void shouldRejectInvalidItemCost() {
+
+        ConsoleMenu menu = new ConsoleMenu(
+                new Scanner("1\nDrill\nElectric drill\nabc\n5\n"),
+                owner,
+                itemService,
+                null);
+
+        menu.run();
+
+        assertTrue(output.toString().contains(
+                "Please enter a valid amount."));
+    }
+
+    @Test
+    void shouldRejectItemWithEmptyName() {
+
+        ConsoleMenu menu = new ConsoleMenu(
+                new Scanner("1\n\nSome description\n500\n5\n"),
+                owner,
+                itemService,
+                null);
+
+        menu.run();
+
+        assertTrue(output.toString().contains(
+                "Unable to list item: Item name is required."));
+    }
+
+    @Test
+    void shouldDisplayMessageWhenInventoryIsEmpty() {
+
+        ConsoleMenu menu = new ConsoleMenu(
+                new Scanner("2\n5\n"),
+                owner,
+                itemService,
+                null);
+
+        menu.run();
+
+        assertTrue(output.toString().contains(
+                "You have not listed any items yet."));
+    }
+
+    @Test
+    void shouldDisplayListedItemInInventory() {
+
+        itemService.createItem(
+                owner.getId(),
+                "Ladder",
+                "Wooden ladder",
+                300);
+
+        ConsoleMenu menu = new ConsoleMenu(
+                new Scanner("2\n0\n5\n"),
+                owner,
+                itemService,
+                null);
+
+        menu.run();
+
+        assertTrue(output.toString().contains("Ladder"));
+        assertTrue(output.toString().contains("available"));
+        assertTrue(output.toString().contains("Page 1 of 1"));
+    }
+
+    @Test
+    void shouldDisplayItemDetails() {
+
+        itemService.createItem(
+                owner.getId(),
+                "Ladder",
+                "Wooden ladder",
+                300);
+
+        ConsoleMenu menu = new ConsoleMenu(
+                new Scanner("2\n1\n0\n\n0\n5\n"),
+                owner,
+                itemService,
+                null);
+
+        menu.run();
+
+        String result = output.toString();
+
+        assertTrue(result.contains("=== Item details ==="));
+        assertTrue(result.contains("Name: Ladder"));
+        assertTrue(result.contains("Description: Wooden ladder"));
+        assertTrue(result.contains("Cost per day: 300.0"));
+        assertTrue(result.contains("Owner: George"));
+    }
+
+    @Test
+    void shouldDelistItemFromInventory() throws Exception {
+
+        int itemId = itemService.createItem(
+                owner.getId(),
+                "Ladder",
+                "Wooden ladder",
+                300);
+
+        ConsoleMenu menu = new ConsoleMenu(
+                new Scanner("2\n1\n1\n\n0\n5\n"),
+                owner,
+                itemService,
+                null);
+
+        menu.run();
+
+        assertTrue(output.toString().contains(
+                "Item delisted successfully!"));
+
+        assertTrue(output.toString().contains("unlisted"));
+    }
+
+    @Test
+    void shouldRelistUnlistedItemFromInventory() throws Exception {
+
+        int itemId = itemService.createItem(
+                owner.getId(),
+                "Ladder",
+                "Wooden ladder",
+                300);
+
+        itemService.delistItem(itemId, owner.getId());
+
+        ConsoleMenu menu = new ConsoleMenu(
+                new Scanner("2\n1\n1\n\n0\n5\n"),
+                owner,
+                itemService,
+                null);
+
+        menu.run();
+
+        assertTrue(output.toString().contains(
+                "Item relisted successfully!"));
+
+        assertTrue(output.toString().contains("available"));
+    }
+
+    @Test
+    void shouldDisplayMessageWhenNoItemsAreAvailableForRent() {
+
+        ConsoleMenu menu = new ConsoleMenu(
+                new Scanner("3\n5\n"),
+                owner,
+                itemService,
+                null);
+
+        menu.run();
+
+        assertTrue(output.toString().contains(
+                "There are no available items to rent."));
+    }
+
+    @Test
+    void shouldRecordRentalSuccessfully() throws Exception {
+
+        itemService.createItem(
+                owner.getId(),
+                "Ladder",
+                "Wooden ladder",
+                300);
+
+        com.rentaltracker.service.RentalService rentalService = new com.rentaltracker.service.RentalService(
+                databaseConnection,
+                new com.rentaltracker.repository.RentalRepository(databaseConnection),
+                new ItemRepository(databaseConnection),
+                new UserRepository(databaseConnection));
+
+        ConsoleMenu menu = new ConsoleMenu(
+                new Scanner("3\n1\nTestRenter\n3\n5\n"),
+                owner,
+                itemService,
+                rentalService);
+
+        menu.run();
+
+        assertTrue(output.toString().contains(
+                "Rental recorded successfully!"));
+    }
+
+    @Test
+    void shouldDisplayMessageWhenThereAreNoActiveRentals() throws Exception {
+
+        com.rentaltracker.service.RentalService rentalService = new com.rentaltracker.service.RentalService(
+                databaseConnection,
+                new com.rentaltracker.repository.RentalRepository(databaseConnection),
+                new ItemRepository(databaseConnection),
+                new UserRepository(databaseConnection));
+
+        ConsoleMenu menu = new ConsoleMenu(
+                new Scanner("4\n5\n"),
+                owner,
+                itemService,
+                rentalService);
+
+        menu.run();
+
+        assertTrue(output.toString().contains(
+                "There are no active rentals."));
+    }
+
+    @Test
+    void shouldConfirmRentalReturnSuccessfully() throws Exception {
+
+        int itemId = itemService.createItem(
+                owner.getId(),
+                "Ladder",
+                "Wooden ladder",
+                300);
+
+        com.rentaltracker.repository.RentalRepository rentalRepository = new com.rentaltracker.repository.RentalRepository(
+                databaseConnection);
+
+        com.rentaltracker.repository.UserRepository userRepository = new com.rentaltracker.repository.UserRepository(
+                databaseConnection);
+
+        com.rentaltracker.service.RentalService rentalService = new com.rentaltracker.service.RentalService(
+                databaseConnection,
+                rentalRepository,
+                new ItemRepository(databaseConnection),
+                userRepository);
+
+        rentalService.rentItem(
+                itemId,
+                owner.getId(),
+                "TestRenter",
+                3);
+
+        ConsoleMenu menu = new ConsoleMenu(
+                new Scanner("4\n1\ny\n5\n"),
+                owner,
+                itemService,
+                rentalService);
+
+        menu.run();
+
+        assertTrue(output.toString().contains(
+                "Return confirmed successfully!"));
+    }
+
+    @Test
+    void shouldNotConfirmReturnWhenUserChoosesNo() throws Exception {
+
+        int itemId = itemService.createItem(
+                owner.getId(),
+                "Ladder",
+                "Wooden ladder",
+                300);
+
+        com.rentaltracker.repository.RentalRepository rentalRepository = new com.rentaltracker.repository.RentalRepository(
+                databaseConnection);
+
+        com.rentaltracker.repository.UserRepository userRepository = new com.rentaltracker.repository.UserRepository(
+                databaseConnection);
+
+        com.rentaltracker.service.RentalService rentalService = new com.rentaltracker.service.RentalService(
+                databaseConnection,
+                rentalRepository,
+                new ItemRepository(databaseConnection),
+                userRepository);
+
+        rentalService.rentItem(
+                itemId,
+                owner.getId(),
+                "TestRenter",
+                3);
+
+        ConsoleMenu menu = new ConsoleMenu(
+                new Scanner("4\n1\nn\n5\n"),
+                owner,
+                itemService,
+                rentalService);
+
+        menu.run();
+
+        assertTrue(output.toString().contains(
+                "Return not confirmed."));
+
+        assertEquals(
+                com.rentaltracker.domain.RentalStatus.ACTIVE,
+                rentalRepository.findAllActiveRentalDetailsByOwnerId(owner.getId())
+                        .get(0).getStatus());
     }
 }
