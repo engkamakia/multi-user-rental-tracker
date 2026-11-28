@@ -19,14 +19,21 @@ public class Main {
 
     public static void main(String[] args) {
 
-        DatabaseConnection databaseConnection = new DatabaseConnection();
+        DatabaseConnection databaseConnection =
+                new DatabaseConnection();
+
         Scanner scanner = new Scanner(System.in);
 
+        startApplication(databaseConnection, scanner);
+    }
+
+    static void startApplication(
+            DatabaseConnection databaseConnection,
+            Scanner scanner) {
+
         try {
-            // Create the database and tables if they don't exist.
             databaseConnection.initializeDatabase();
 
-            // Create repositories.
             UserRepository userRepository =
                     new UserRepository(databaseConnection);
 
@@ -36,10 +43,8 @@ public class Main {
             RentalRepository rentalRepository =
                     new RentalRepository(databaseConnection);
 
-            // Load the existing owner account.
             User owner = userRepository.findById(1);
 
-            // Create the owner account on the first launch.
             if (owner == null) {
                 System.out.print("Enter your username: ");
                 String username = scanner.nextLine().trim();
@@ -56,7 +61,6 @@ public class Main {
 
             System.out.println("Welcome, " + owner.getUsername() + "!");
 
-            // Create services.
             ItemService itemService =
                     new ItemService(itemRepository, rentalRepository);
 
@@ -68,7 +72,6 @@ public class Main {
                             userRepository
                     );
 
-            // Start the menu.
             ConsoleMenu consoleMenu = new ConsoleMenu(
                     scanner,
                     owner,
