@@ -24,6 +24,9 @@ import com.rentaltracker.exception.RecordNotFoundException;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import java.sql.Statement;
+import com.rentaltracker.exception.DatabaseOperationException;
+
 class ItemRepositoryTest {
 
         @TempDir
@@ -239,6 +242,20 @@ class ItemRepositoryTest {
                 assertThrows(
                                 DatabaseConstraintException.class,
                                 () -> itemRepository.save(item));
+        }
+
+        @Test
+        void shouldConvertDatabaseFailureIntoDatabaseOperationException() throws SQLException {
+
+                try (Connection connection = databaseConnection.connect();
+                                Statement statement = connection.createStatement()) {
+
+                        statement.execute("DROP TABLE listed_items");
+                }
+
+                assertThrows(
+                                DatabaseOperationException.class,
+                                () -> itemRepository.findById(1));
         }
 
 }

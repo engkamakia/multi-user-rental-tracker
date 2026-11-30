@@ -1,3 +1,4 @@
+
 package com.rentaltracker.repository;
 
 import java.sql.Connection;
@@ -66,7 +67,7 @@ public class ItemRepository {
                 new SQLException("No generated ID was returned."));
     }
 
-    public Item findById(int id) throws SQLException {
+    public Item findById(int id) {
 
         String sql = "SELECT * FROM listed_items WHERE item_id = ?";
 
@@ -118,12 +119,17 @@ public class ItemRepository {
                             createdAt);
                 }
             }
+
+        } catch (SQLException e) {
+            throw new DatabaseOperationException(
+                    "Failed to find item by ID.",
+                    e);
         }
 
         return null;
     }
 
-    public List<Item> findAllByOwnerId(int ownerId) throws SQLException {
+    public List<Item> findAllByOwnerId(int ownerId) {
 
         List<Item> items = new ArrayList<>();
 
@@ -179,12 +185,17 @@ public class ItemRepository {
                     items.add(item);
                 }
             }
+
+        } catch (SQLException e) {
+            throw new DatabaseOperationException(
+                    "Failed to find items by owner ID.",
+                    e);
         }
 
         return items;
     }
 
-    public void updateStatus(int itemId, ItemStatus status) throws SQLException {
+    public void updateStatus(int itemId, ItemStatus status) {
 
         String sql = "UPDATE listed_items SET status = ? WHERE item_id = ?";
 
@@ -200,6 +211,11 @@ public class ItemRepository {
                 throw new RecordNotFoundException(
                         "Item not found with ID: " + itemId);
             }
+
+        } catch (SQLException e) {
+            throw new DatabaseOperationException(
+                    "Failed to update item status.",
+                    e);
         }
     }
 

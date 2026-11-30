@@ -18,6 +18,8 @@ import com.rentaltracker.exception.DatabaseConstraintException;
 import java.sql.Connection;
 import java.sql.Statement;
 
+import com.rentaltracker.exception.DatabaseOperationException;
+
 class UserRepositoryTest {
 
     @TempDir
@@ -125,5 +127,19 @@ class UserRepositoryTest {
         assertThrows(
                 DataMappingException.class,
                 () -> userRepository.findByUsername("George"));
+    }
+
+    @Test
+    void shouldConvertDatabaseFailureIntoDatabaseOperationException() throws SQLException {
+
+        try (Connection connection = databaseConnection.connect();
+                Statement statement = connection.createStatement()) {
+
+            statement.execute("DROP TABLE users");
+        }
+
+        assertThrows(
+                DatabaseOperationException.class,
+                () -> userRepository.findById(1));
     }
 }

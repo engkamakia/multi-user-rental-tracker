@@ -1,18 +1,17 @@
+
 package com.rentaltracker.repository;
 
 import com.rentaltracker.domain.User;
 import com.rentaltracker.infrastructure.DatabaseConnection;
-
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
-
-import java.sql.ResultSet;
-import java.time.LocalDateTime;
-
 import com.rentaltracker.exception.DataMappingException;
 import com.rentaltracker.exception.DatabaseConstraintException;
 import com.rentaltracker.exception.DatabaseOperationException;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDateTime;
 
 public class UserRepository {
 
@@ -45,7 +44,7 @@ public class UserRepository {
         }
     }
 
-    public User findByUsername(String username) throws SQLException {
+    public User findByUsername(String username) {
 
         String sql = "SELECT * FROM users WHERE username = ?";
 
@@ -76,12 +75,17 @@ public class UserRepository {
                     return new User(id, foundUsername, createdAt);
                 }
             }
+
+        } catch (SQLException e) {
+            throw new DatabaseOperationException(
+                    "Failed to find user by username.",
+                    e);
         }
 
         return null;
     }
 
-    public User findById(int id) throws SQLException {
+    public User findById(int id) {
 
         String sql = "SELECT * FROM users WHERE id = ?";
 
@@ -111,6 +115,11 @@ public class UserRepository {
                     return new User(id, username, createdAt);
                 }
             }
+
+        } catch (SQLException e) {
+            throw new DatabaseOperationException(
+                    "Failed to find user by ID.",
+                    e);
         }
 
         return null;

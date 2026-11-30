@@ -104,7 +104,7 @@ public class RentalRepository {
         throw new SQLException("Failed to save rental: no ID was generated.");
     }
 
-    public Rental findById(int id) throws SQLException {
+    public Rental findById(int id) {
 
         String sql = "SELECT * FROM rentals WHERE rental_id = ?";
 
@@ -178,12 +178,17 @@ public class RentalRepository {
                             status);
                 }
             }
+
+        } catch (SQLException e) {
+            throw new DatabaseOperationException(
+                    "Failed to find rental by ID.",
+                    e);
         }
 
         return null;
     }
 
-    public Rental findActiveByItemId(int itemId) throws SQLException {
+    public Rental findActiveByItemId(int itemId) {
 
         String sql = """
                 SELECT * FROM rentals
@@ -259,12 +264,17 @@ public class RentalRepository {
                             status);
                 }
             }
+
+        } catch (SQLException e) {
+            throw new DatabaseOperationException(
+                    "Failed to find active rental by item ID.",
+                    e);
         }
 
         return null;
     }
 
-    public void closeRental(int rentalId) throws SQLException {
+    public void closeRental(int rentalId) {
 
         String sql = """
                 UPDATE rentals
@@ -286,6 +296,11 @@ public class RentalRepository {
                 throw new RecordNotFoundException(
                         "Active rental not found with ID: " + rentalId);
             }
+
+        } catch (SQLException e) {
+            throw new DatabaseOperationException(
+                    "Failed to close rental.",
+                    e);
         }
     }
 
@@ -313,7 +328,7 @@ public class RentalRepository {
         }
     }
 
-    public List<Rental> findAllActiveByOwnerId(int ownerId) throws SQLException {
+    public List<Rental> findAllActiveByOwnerId(int ownerId) {
 
         String sql = """
                 SELECT rentals.*
@@ -399,13 +414,17 @@ public class RentalRepository {
                     rentals.add(rental);
                 }
             }
+
+        } catch (SQLException e) {
+            throw new DatabaseOperationException(
+                    "Failed to find active rentals by owner ID.",
+                    e);
         }
 
         return rentals;
     }
 
-    public List<RentalDetails> findAllActiveRentalDetailsByOwnerId(int ownerId)
-            throws SQLException {
+    public List<RentalDetails> findAllActiveRentalDetailsByOwnerId(int ownerId) {
 
         String sql = """
                 SELECT
@@ -481,9 +500,13 @@ public class RentalRepository {
                     rentalDetailsList.add(rentalDetails);
                 }
             }
+
+        } catch (SQLException e) {
+            throw new DatabaseOperationException(
+                    "Failed to find rental details by owner ID.",
+                    e);
         }
 
         return rentalDetailsList;
     }
-
 }

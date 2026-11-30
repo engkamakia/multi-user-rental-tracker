@@ -28,6 +28,9 @@ import com.rentaltracker.exception.DataMappingException;
 import com.rentaltracker.exception.RecordNotFoundException;
 import com.rentaltracker.infrastructure.DatabaseConnection;
 
+import java.sql.Statement;
+import com.rentaltracker.exception.DatabaseOperationException;
+
 class RentalRepositoryTest {
 
         @TempDir
@@ -794,6 +797,20 @@ class RentalRepositoryTest {
 
                         assertThrows(SQLException.class, statement::executeUpdate);
                 }
+        }
+
+        @Test
+        void shouldConvertDatabaseFailureIntoDatabaseOperationException() throws SQLException {
+
+                try (Connection connection = databaseConnection.connect();
+                                Statement statement = connection.createStatement()) {
+
+                        statement.execute("DROP TABLE rentals");
+                }
+
+                assertThrows(
+                                DatabaseOperationException.class,
+                                () -> rentalRepository.findById(1));
         }
 
 }

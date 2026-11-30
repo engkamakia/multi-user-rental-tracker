@@ -460,4 +460,63 @@ class ConsoleMenuTest {
                                 rentalRepository.findAllActiveRentalDetailsByOwnerId(owner.getId())
                                                 .get(0).getStatus());
         }
+
+        @Test
+        void shouldDisplayMultiplePagesOfInventory() throws Exception {
+
+                for (int i = 1; i <= 7; i++) {
+                        itemService.createItem(
+                                        owner.getId(),
+                                        "InventoryItem" + i,
+                                        "Test item",
+                                        100);
+                }
+
+                ConsoleMenu menu = new ConsoleMenu(
+                                new Scanner("2\nN\n0\n5\n"),
+                                owner,
+                                itemService,
+                                null);
+
+                menu.run();
+
+                String result = output.toString();
+
+                assertTrue(result.contains("Page 1 of 2"));
+                assertTrue(result.contains("Page 2 of 2"));
+                assertTrue(result.contains("InventoryItem7"));
+        }
+
+        @Test
+        void shouldDisplayMultiplePagesOfAvailableItems() throws Exception {
+
+                for (int i = 1; i <= 7; i++) {
+                        itemService.createItem(
+                                        owner.getId(),
+                                        "AvailableItem" + i,
+                                        "Test item",
+                                        100);
+                }
+
+                RentalService rentalService = new RentalService(
+                                databaseConnection,
+                                new RentalRepository(databaseConnection),
+                                new ItemRepository(databaseConnection),
+                                new UserRepository(databaseConnection));
+
+                ConsoleMenu menu = new ConsoleMenu(
+                                new Scanner("3\nN\n0\n5\n"),
+                                owner,
+                                itemService,
+                                rentalService);
+
+                menu.run();
+
+                String result = output.toString();
+
+                assertTrue(result.contains("Page 1 of 2"));
+                assertTrue(result.contains("Page 2 of 2"));
+                assertTrue(result.contains("AvailableItem7"));
+        }
+
 }
