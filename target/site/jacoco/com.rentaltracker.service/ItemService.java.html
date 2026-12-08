@@ -66,8 +66,8 @@ public class ItemService {
                     &quot;Only unlisted items can be relisted.&quot;);
         }
 
-<span class="pc bpc" id="L69" title="1 of 2 branches missed.">        if (rentalRepository.findActiveByItemId(itemId) != null) {</span>
-<span class="nc" id="L70">            throw new IllegalArgumentException(</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (rentalRepository.findActiveByItemId(itemId) != null) {</span>
+<span class="fc" id="L70">            throw new IllegalArgumentException(</span>
                     &quot;This item must be returned before it can be relisted.&quot;);
         }
 

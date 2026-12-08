@@ -19,48 +19,52 @@ import java.util.Scanner;
 
     public static void main(String[] args) {
 
-<span class="nc" id="L22">        DatabaseConnection databaseConnection = new DatabaseConnection();</span>
-<span class="nc" id="L23">        Scanner scanner = new Scanner(System.in);</span>
+<span class="nc" id="L22">        DatabaseConnection databaseConnection =</span>
+                new DatabaseConnection();
+
+<span class="nc" id="L25">        Scanner scanner = new Scanner(System.in);</span>
+
+<span class="nc" id="L27">        startApplication(databaseConnection, scanner);</span>
+<span class="nc" id="L28">    }</span>
+
+    static void startApplication(
+            DatabaseConnection databaseConnection,
+            Scanner scanner) {
 
         try {
-            // Create the database and tables if they don't exist.
-<span class="nc" id="L27">            databaseConnection.initializeDatabase();</span>
+<span class="fc" id="L35">            databaseConnection.initializeDatabase();</span>
 
-            // Create repositories.
-<span class="nc" id="L30">            UserRepository userRepository =</span>
+<span class="fc" id="L37">            UserRepository userRepository =</span>
                     new UserRepository(databaseConnection);
 
-<span class="nc" id="L33">            ItemRepository itemRepository =</span>
+<span class="fc" id="L40">            ItemRepository itemRepository =</span>
                     new ItemRepository(databaseConnection);
 
-<span class="nc" id="L36">            RentalRepository rentalRepository =</span>
+<span class="fc" id="L43">            RentalRepository rentalRepository =</span>
                     new RentalRepository(databaseConnection);
 
-            // Load the existing owner account.
-<span class="nc" id="L40">            User owner = userRepository.findById(1);</span>
+<span class="fc" id="L46">            User owner = userRepository.findById(1);</span>
 
-            // Create the owner account on the first launch.
-<span class="nc bnc" id="L43" title="All 2 branches missed.">            if (owner == null) {</span>
-<span class="nc" id="L44">                System.out.print(&quot;Enter your username: &quot;);</span>
-<span class="nc" id="L45">                String username = scanner.nextLine().trim();</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">            if (owner == null) {</span>
+<span class="fc" id="L49">                System.out.print(&quot;Enter your username: &quot;);</span>
+<span class="fc" id="L50">                String username = scanner.nextLine().trim();</span>
 
-<span class="nc" id="L47">                User newUser = new User(</span>
+<span class="fc" id="L52">                User newUser = new User(</span>
                         0,
                         username,
-<span class="nc" id="L50">                        LocalDateTime.now()</span>
+<span class="fc" id="L55">                        LocalDateTime.now()</span>
                 );
 
-<span class="nc" id="L53">                userRepository.save(newUser);</span>
-<span class="nc" id="L54">                owner = userRepository.findByUsername(username);</span>
+<span class="fc" id="L58">                userRepository.save(newUser);</span>
+<span class="fc" id="L59">                owner = userRepository.findByUsername(username);</span>
             }
 
-<span class="nc" id="L57">            System.out.println(&quot;Welcome, &quot; + owner.getUsername() + &quot;!&quot;);</span>
+<span class="fc" id="L62">            System.out.println(&quot;Welcome, &quot; + owner.getUsername() + &quot;!&quot;);</span>
 
-            // Create services.
-<span class="nc" id="L60">            ItemService itemService =</span>
+<span class="fc" id="L64">            ItemService itemService =</span>
                     new ItemService(itemRepository, rentalRepository);
 
-<span class="nc" id="L63">            RentalService rentalService =</span>
+<span class="fc" id="L67">            RentalService rentalService =</span>
                     new RentalService(
                             databaseConnection,
                             rentalRepository,
@@ -68,19 +72,18 @@ import java.util.Scanner;
                             userRepository
                     );
 
-            // Start the menu.
-<span class="nc" id="L72">            ConsoleMenu consoleMenu = new ConsoleMenu(</span>
+<span class="fc" id="L75">            ConsoleMenu consoleMenu = new ConsoleMenu(</span>
                     scanner,
                     owner,
                     itemService,
                     rentalService
             );
 
-<span class="nc" id="L79">            consoleMenu.run();</span>
+<span class="fc" id="L82">            consoleMenu.run();</span>
 
-<span class="nc" id="L81">        } catch (SQLException | IOException e) {</span>
-<span class="nc" id="L82">            System.out.println(&quot;Application error: &quot; + e.getMessage());</span>
-<span class="nc" id="L83">        }</span>
-<span class="nc" id="L84">    }</span>
+<span class="nc" id="L84">        } catch (SQLException | IOException e) {</span>
+<span class="nc" id="L85">            System.out.println(&quot;Application error: &quot; + e.getMessage());</span>
+<span class="fc" id="L86">        }</span>
+<span class="fc" id="L87">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

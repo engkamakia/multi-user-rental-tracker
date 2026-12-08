@@ -34,6 +34,13 @@
         <scope>test</scope>
     </dependency>
 
+        <!-- Password hashing -->
+    <dependency>
+        <groupId>com.password4j</groupId>
+        <artifactId>password4j</artifactId>
+        <version>1.8.4</version>
+    </dependency>
+
 </dependencies>
 
 <build>
