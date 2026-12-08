@@ -3,6 +3,7 @@ rental-tracker,com.rentaltracker.infrastructure,DatabaseConnection,16,79,2,6,7,2
 rental-tracker,com.rentaltracker.repository,RentalRepository,102,584,16,30,26,171,15,17,0,9
 rental-tracker,com.rentaltracker.repository,UserRepository,20,173,7,11,4,49,7,6,0,4
 rental-tracker,com.rentaltracker.repository,ItemRepository,64,306,9,15,16,82,9,9,0,6
+rental-tracker,com.rentaltracker.security,PasswordHasher,15,0,0,0,4,0,3,0,3,0
 rental-tracker,com.rentaltracker.exception,DatabaseConstraintException,0,5,0,0,0,2,0,1,0,1
 rental-tracker,com.rentaltracker.exception,DataMappingException,0,5,0,0,0,2,0,1,0,1
 rental-tracker,com.rentaltracker.exception,DatabaseOperationException,0,5,0,0,0,2,0,1,0,1
