@@ -6,84 +6,150 @@ import com.rentaltracker.infrastructure.DatabaseConnection;
 import com.rentaltracker.repository.UserRepository;
 import com.rentaltracker.repository.ItemRepository;
 import com.rentaltracker.repository.RentalRepository;
+import com.rentaltracker.security.PasswordHasher;
+import com.rentaltracker.service.AuthenticationService;
 import com.rentaltracker.service.ItemService;
 import com.rentaltracker.service.RentalService;
 import com.rentaltracker.transport.ConsoleMenu;
 
-import java.sql.SQLException;
-import java.io.IOException;
-import java.time.LocalDateTime;
 import java.util.Scanner;
 
-<span class="nc" id="L18">public class Main {</span>
+<span class="nc" id="L17">public class Main {</span>
 
     public static void main(String[] args) {
 
-<span class="nc" id="L22">        DatabaseConnection databaseConnection =</span>
+<span class="nc" id="L21">        DatabaseConnection databaseConnection =</span>
                 new DatabaseConnection();
 
-<span class="nc" id="L25">        Scanner scanner = new Scanner(System.in);</span>
+<span class="nc" id="L24">        Scanner scanner = new Scanner(System.in);</span>
 
-<span class="nc" id="L27">        startApplication(databaseConnection, scanner);</span>
-<span class="nc" id="L28">    }</span>
+<span class="nc" id="L26">        startApplication(databaseConnection, scanner);</span>
+<span class="nc" id="L27">    }</span>
 
     static void startApplication(
             DatabaseConnection databaseConnection,
             Scanner scanner) {
 
         try {
-<span class="fc" id="L35">            databaseConnection.initializeDatabase();</span>
+<span class="fc" id="L34">            databaseConnection.initializeDatabase();</span>
 
-<span class="fc" id="L37">            UserRepository userRepository =</span>
+<span class="fc" id="L36">            UserRepository userRepository =</span>
                     new UserRepository(databaseConnection);
 
-<span class="fc" id="L40">            ItemRepository itemRepository =</span>
-                    new ItemRepository(databaseConnection);
+<span class="fc" id="L39">            AuthenticationService authenticationService =</span>
+                    new AuthenticationService(
+                            userRepository,
+                            new PasswordHasher());
 
-<span class="fc" id="L43">            RentalRepository rentalRepository =</span>
-                    new RentalRepository(databaseConnection);
+<span class="fc" id="L44">            User authenticatedUser = authenticateUser(</span>
+                    authenticationService,
+                    scanner);
 
-<span class="fc" id="L46">            User owner = userRepository.findById(1);</span>
-
-<span class="fc bfc" id="L48" title="All 2 branches covered.">            if (owner == null) {</span>
-<span class="fc" id="L49">                System.out.print(&quot;Enter your username: &quot;);</span>
-<span class="fc" id="L50">                String username = scanner.nextLine().trim();</span>
-
-<span class="fc" id="L52">                User newUser = new User(</span>
-                        0,
-                        username,
-<span class="fc" id="L55">                        LocalDateTime.now()</span>
-                );
-
-<span class="fc" id="L58">                userRepository.save(newUser);</span>
-<span class="fc" id="L59">                owner = userRepository.findByUsername(username);</span>
+<span class="pc bpc" id="L48" title="1 of 2 branches missed.">            if (authenticatedUser == null) {</span>
+<span class="nc" id="L49">                return;</span>
             }
 
-<span class="fc" id="L62">            System.out.println(&quot;Welcome, &quot; + owner.getUsername() + &quot;!&quot;);</span>
+<span class="fc" id="L52">            ItemRepository itemRepository =</span>
+                    new ItemRepository(databaseConnection);
 
-<span class="fc" id="L64">            ItemService itemService =</span>
+<span class="fc" id="L55">            RentalRepository rentalRepository =</span>
+                    new RentalRepository(databaseConnection);
+
+<span class="fc" id="L58">            ItemService itemService =</span>
                     new ItemService(itemRepository, rentalRepository);
 
-<span class="fc" id="L67">            RentalService rentalService =</span>
+<span class="fc" id="L61">            RentalService rentalService =</span>
                     new RentalService(
                             databaseConnection,
                             rentalRepository,
                             itemRepository,
-                            userRepository
-                    );
+                            userRepository);
 
-<span class="fc" id="L75">            ConsoleMenu consoleMenu = new ConsoleMenu(</span>
+<span class="fc" id="L68">            System.out.println(</span>
+<span class="fc" id="L69">                    &quot;Welcome, &quot; + authenticatedUser.getUsername() + &quot;!&quot;);</span>
+
+<span class="fc" id="L71">            ConsoleMenu consoleMenu = new ConsoleMenu(</span>
                     scanner,
-                    owner,
+                    authenticatedUser,
                     itemService,
-                    rentalService
-            );
+                    rentalService);
 
-<span class="fc" id="L82">            consoleMenu.run();</span>
+<span class="fc" id="L77">            consoleMenu.run();</span>
 
-<span class="nc" id="L84">        } catch (SQLException | IOException e) {</span>
-<span class="nc" id="L85">            System.out.println(&quot;Application error: &quot; + e.getMessage());</span>
-<span class="fc" id="L86">        }</span>
-<span class="fc" id="L87">    }</span>
+<span class="fc" id="L79">        } catch (Exception e) {</span>
+<span class="fc" id="L80">            System.out.println(&quot;Application error: &quot; + e.getMessage());</span>
+<span class="fc" id="L81">        }</span>
+<span class="fc" id="L82">    }</span>
+
+    private static User authenticateUser(
+            AuthenticationService authenticationService,
+            Scanner scanner) {
+
+        while (true) {
+
+<span class="fc" id="L90">            System.out.println(&quot;\n=== Rental tracker ===&quot;);</span>
+<span class="fc" id="L91">            System.out.println(&quot;Do you have an account?&quot;);</span>
+<span class="fc" id="L92">            System.out.println(&quot;1) Log in&quot;);</span>
+<span class="fc" id="L93">            System.out.println(&quot;2) Register&quot;);</span>
+<span class="fc" id="L94">            System.out.println(&quot;3) Exit&quot;);</span>
+<span class="fc" id="L95">            System.out.print(&quot;&gt; &quot;);</span>
+
+<span class="fc" id="L97">            String choice = scanner.nextLine().trim();</span>
+
+<span class="pc bpc" id="L99" title="1 of 4 branches missed.">            switch (choice) {</span>
+
+                case &quot;1&quot;:
+<span class="fc" id="L102">                    System.out.print(&quot;Username: &quot;);</span>
+<span class="fc" id="L103">                    String loginUsername = scanner.nextLine().trim();</span>
+
+<span class="fc" id="L105">                    System.out.print(&quot;Password: &quot;);</span>
+<span class="fc" id="L106">                    String loginPassword = scanner.nextLine();</span>
+
+<span class="fc" id="L108">                    User loggedInUser = authenticationService.login(</span>
+                            loginUsername,
+                            loginPassword);
+
+<span class="pc bpc" id="L112" title="1 of 2 branches missed.">                    if (loggedInUser != null) {</span>
+<span class="fc" id="L113">                        return loggedInUser;</span>
+                    }
+
+<span class="nc" id="L116">                    System.out.println(</span>
+                            &quot;Invalid username or password.&quot;);
+<span class="nc" id="L118">                    break;</span>
+
+                case &quot;2&quot;:
+<span class="fc" id="L121">                    System.out.print(&quot;Choose a username: &quot;);</span>
+<span class="fc" id="L122">                    String username = scanner.nextLine().trim();</span>
+
+<span class="fc" id="L124">                    System.out.print(&quot;Choose a password: &quot;);</span>
+<span class="fc" id="L125">                    String password = scanner.nextLine();</span>
+
+                    try {
+<span class="fc" id="L128">                        User registeredUser =</span>
+<span class="fc" id="L129">                                authenticationService.register(</span>
+                                        username,
+                                        password);
+
+<span class="fc" id="L133">                        System.out.println(</span>
+                                &quot;Account created successfully!&quot;);
+
+<span class="fc" id="L136">                        return registeredUser;</span>
+
+<span class="nc" id="L138">                    } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L139">                        System.out.println(e.getMessage());</span>
+                    }
+
+<span class="nc" id="L142">                    break;</span>
+
+                case &quot;3&quot;:
+<span class="nc" id="L145">                    System.out.println(&quot;Goodbye!&quot;);</span>
+<span class="nc" id="L146">                    return null;</span>
+
+                default:
+<span class="fc" id="L149">                    System.out.println(</span>
+                            &quot;Invalid choice. Please choose 1, 2 or 3.&quot;);
+            }
+<span class="fc" id="L152">        }</span>
+    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
