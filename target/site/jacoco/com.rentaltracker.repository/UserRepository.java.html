@@ -44,14 +44,14 @@ public class UserRepository {
 <span class="fc" id="L44">    }</span>
 
     public void save(User user, String passwordHash) {
-<span class="nc" id="L47">    String sql = &quot;INSERT INTO users (username, password) VALUES (?, ?)&quot;;</span>
+<span class="fc" id="L47">    String sql = &quot;INSERT INTO users (username, password) VALUES (?, ?)&quot;;</span>
 
-<span class="nc" id="L49">    try (Connection connection = databaseConnection.connect();</span>
-<span class="nc" id="L50">            PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L49">    try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L50">            PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="nc" id="L52">        statement.setString(1, user.getUsername());</span>
-<span class="nc" id="L53">        statement.setString(2, passwordHash);</span>
-<span class="nc" id="L54">        statement.executeUpdate();</span>
+<span class="fc" id="L52">        statement.setString(1, user.getUsername());</span>
+<span class="fc" id="L53">        statement.setString(2, passwordHash);</span>
+<span class="fc" id="L54">        statement.executeUpdate();</span>
 
 <span class="nc" id="L56">    } catch (SQLException e) {</span>
 
@@ -64,30 +64,30 @@ public class UserRepository {
 <span class="nc" id="L64">        throw new DatabaseOperationException(</span>
                 &quot;Failed to save user.&quot;,
                 e);
-<span class="nc" id="L67">    }</span>
-<span class="nc" id="L68">}</span>
+<span class="fc" id="L67">    }</span>
+<span class="fc" id="L68">}</span>
 
 public String findPasswordHashByUsername(String username) {
-<span class="nc" id="L71">    String sql = &quot;SELECT password FROM users WHERE username = ?&quot;;</span>
+<span class="fc" id="L71">    String sql = &quot;SELECT password FROM users WHERE username = ?&quot;;</span>
 
-<span class="nc" id="L73">    try (Connection connection = databaseConnection.connect();</span>
-<span class="nc" id="L74">            PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L73">    try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L74">            PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="nc" id="L76">        statement.setString(1, username);</span>
+<span class="fc" id="L76">        statement.setString(1, username);</span>
 
-<span class="nc" id="L78">        try (ResultSet resultSet = statement.executeQuery()) {</span>
-<span class="nc bnc" id="L79" title="All 2 branches missed.">            if (resultSet.next()) {</span>
-<span class="nc" id="L80">                return resultSet.getString(&quot;password&quot;);</span>
+<span class="fc" id="L78">        try (ResultSet resultSet = statement.executeQuery()) {</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">            if (resultSet.next()) {</span>
+<span class="fc" id="L80">                return resultSet.getString(&quot;password&quot;);</span>
             }
-<span class="nc bnc" id="L82" title="All 2 branches missed.">        }</span>
+<span class="pc bpc" id="L82" title="1 of 2 branches missed.">        }</span>
 
-<span class="nc bnc" id="L84" title="All 4 branches missed.">    } catch (SQLException e) {</span>
+<span class="pc bpc" id="L84" title="2 of 4 branches missed.">    } catch (SQLException e) {</span>
 <span class="nc" id="L85">        throw new DatabaseOperationException(</span>
                 &quot;Failed to retrieve user password hash.&quot;,
                 e);
-<span class="nc" id="L88">    }</span>
+<span class="fc" id="L88">    }</span>
 
-<span class="nc" id="L90">    return null;</span>
+<span class="fc" id="L90">    return null;</span>
 }
 
     public User findByUsername(String username) {

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthenticationService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">com.rentaltracker.service</a> &gt; <span class="el_source">AuthenticationService.java</span></div><h1>AuthenticationService.java</h1><pre class="source lang-java linenums">package com.rentaltracker.service;
+
+import com.rentaltracker.domain.User;
+import com.rentaltracker.repository.UserRepository;
+import com.rentaltracker.security.PasswordHasher;
+
+public class AuthenticationService {
+
+    private final UserRepository userRepository;
+    private final PasswordHasher passwordHasher;
+
+    public AuthenticationService(
+            UserRepository userRepository,
+<span class="nc" id="L14">            PasswordHasher passwordHasher) {</span>
+
+<span class="nc" id="L16">        this.userRepository = userRepository;</span>
+<span class="nc" id="L17">        this.passwordHasher = passwordHasher;</span>
+<span class="nc" id="L18">    }</span>
+
+    public User register(String username, String password) {
+
+<span class="nc bnc" id="L22" title="All 4 branches missed.">        if (username == null || username.isBlank()) {</span>
+<span class="nc" id="L23">            throw new IllegalArgumentException(&quot;Username cannot be empty.&quot;);</span>
+        }
+
+<span class="nc bnc" id="L26" title="All 4 branches missed.">        if (password == null || password.isBlank()) {</span>
+<span class="nc" id="L27">            throw new IllegalArgumentException(&quot;Password cannot be empty.&quot;);</span>
+        }
+
+<span class="nc bnc" id="L30" title="All 2 branches missed.">        if (userRepository.findByUsername(username) != null) {</span>
+<span class="nc" id="L31">            throw new IllegalArgumentException(&quot;Username already exists.&quot;);</span>
+        }
+
+<span class="nc" id="L34">        String passwordHash = passwordHasher.hashPassword(password);</span>
+
+<span class="nc" id="L36">        User user = new User(0, username, null);</span>
+
+<span class="nc" id="L38">        userRepository.save(user, passwordHash);</span>
+
+<span class="nc" id="L40">        return userRepository.findByUsername(username);</span>
+    }
+
+    public User login(String username, String password) {
+
+<span class="nc bnc" id="L45" title="All 6 branches missed.">        if (username == null || username.isBlank()</span>
+<span class="nc bnc" id="L46" title="All 2 branches missed.">                || password == null || password.isBlank()) {</span>
+<span class="nc" id="L47">            return null;</span>
+        }
+
+<span class="nc" id="L50">        User user = userRepository.findByUsername(username);</span>
+
+<span class="nc bnc" id="L52" title="All 2 branches missed.">        if (user == null) {</span>
+<span class="nc" id="L53">            return null;</span>
+        }
+
+<span class="nc" id="L56">        String passwordHash = userRepository.findPasswordHashByUsername(username);</span>
+
+<span class="nc bnc" id="L58" title="All 2 branches missed.">        if (passwordHash == null</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">                || !passwordHasher.verifyPassword(password, passwordHash)) {</span>
+<span class="nc" id="L60">            return null;</span>
+        }
+
+<span class="nc" id="L63">        return user;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

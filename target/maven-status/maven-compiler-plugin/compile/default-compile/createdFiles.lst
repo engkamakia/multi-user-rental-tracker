@@ -4,6 +4,7 @@ com/rentaltracker/repository/ItemRepository.class
 com/rentaltracker/transport/ConsoleMenu.class
 com/rentaltracker/domain/User.class
 com/rentaltracker/security/PasswordHasher.class
+com/rentaltracker/service/AuthenticationService.class
 com/rentaltracker/service/ItemService.class
 com/rentaltracker/exception/RecordNotFoundException.class
 com/rentaltracker/exception/DatabaseConstraintException.class
