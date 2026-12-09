@@ -1,5 +1,6 @@
 com/rentaltracker/repository/ItemRepositoryTest.class
 com/rentaltracker/infrastructure/DatabaseConnectionTest.class
+com/rentaltracker/security/PasswordHasherTest.class
 com/rentaltracker/service/ItemServiceTest.class
 com/rentaltracker/repository/RentalRepositoryTest.class
 com/rentaltracker/repository/UserRepositoryTest.class

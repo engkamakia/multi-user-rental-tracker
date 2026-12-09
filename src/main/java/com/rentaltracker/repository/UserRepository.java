@@ -1,4 +1,4 @@
-
+nano src/main/java/com/rentaltracker/repository/UserRepository.java
 package com.rentaltracker.repository;
 
 import com.rentaltracker.domain.User;
@@ -43,6 +43,30 @@ public class UserRepository {
                     e);
         }
     }
+
+    public void save(User user, String passwordHash) {
+    String sql = "INSERT INTO users (username, password) VALUES (?, ?)";
+
+    try (Connection connection = databaseConnection.connect();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
+
+        statement.setString(1, user.getUsername());
+        statement.setString(2, passwordHash);
+        statement.executeUpdate();
+
+    } catch (SQLException e) {
+
+        if (e.getErrorCode() == 19) {
+            throw new DatabaseConstraintException(
+                    "Username already exists.",
+                    e);
+        }
+
+        throw new DatabaseOperationException(
+                "Failed to save user.",
+                e);
+    }
+}
 
     public User findByUsername(String username) {
 
