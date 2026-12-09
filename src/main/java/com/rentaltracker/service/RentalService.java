@@ -1,25 +1,20 @@
-package com.rentaltracker.service;
 
-import com.rentaltracker.repository.RentalRepository;
-import com.rentaltracker.repository.UserRepository;
+package com.rentaltracker.service;
 
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import com.rentaltracker.infrastructure.DatabaseConnection;
-import com.rentaltracker.repository.ItemRepository;
-
-import com.rentaltracker.domain.User;
 import com.rentaltracker.domain.Item;
 import com.rentaltracker.domain.ItemStatus;
 import com.rentaltracker.domain.Rental;
-import com.rentaltracker.domain.RentalStatus;
-import java.time.LocalDateTime;
-
 import com.rentaltracker.domain.RentalDetails;
-import java.util.List;
+import com.rentaltracker.domain.RentalStatus;
+import com.rentaltracker.infrastructure.DatabaseConnection;
+import com.rentaltracker.repository.ItemRepository;
+import com.rentaltracker.repository.RentalRepository;
+import com.rentaltracker.repository.UserRepository;
 
 public class RentalService {
 
@@ -33,82 +28,80 @@ public class RentalService {
             RentalRepository rentalRepository,
             ItemRepository itemRepository,
             UserRepository userRepository) {
+
         this.databaseConnection = databaseConnection;
         this.rentalRepository = rentalRepository;
         this.itemRepository = itemRepository;
         this.userRepository = userRepository;
     }
 
-    
-public int rentItem(
-        int itemId,
-        int renterId,
-        int rentalDays) throws SQLException {
+    // Rent an available item belonging to another user.
+    public int rentItem(
+            int itemId,
+            int renterId,
+            int rentalDays) throws SQLException {
 
-    // Find the item
-    Item item = itemRepository.findById(itemId);
+        Item item = itemRepository.findById(itemId);
 
-    if (item == null) {
-        throw new IllegalArgumentException("Item does not exist.");
-    }
+        if (item == null) {
+            throw new IllegalArgumentException("Item does not exist.");
+        }
 
-    // A user cannot rent their own item
-    if (item.getOwnerId() == renterId) {
-        throw new IllegalArgumentException(
-                "You cannot rent your own item.");
-    }
+        if (item.getOwnerId() == renterId) {
+            throw new IllegalArgumentException(
+                    "You cannot rent your own item.");
+        }
 
-    // Check item availability
-    if (item.getStatus() != ItemStatus.AVAILABLE) {
-        throw new IllegalArgumentException(
-                "This item is not available for rent.");
-    }
+        if (item.getStatus() != ItemStatus.AVAILABLE) {
+            throw new IllegalArgumentException(
+                    "This item is not available for rent.");
+        }
 
-    // Validate rental duration
-    if (rentalDays <= 0) {
-        throw new IllegalArgumentException(
-                "Rental duration must be greater than zero.");
-    }
+        if (rentalDays <= 0) {
+            throw new IllegalArgumentException(
+                    "Rental duration must be greater than zero.");
+        }
 
-    // Calculate rental dates
-    LocalDateTime startTime = LocalDateTime.now();
-    LocalDateTime dueDate = startTime.plusDays(rentalDays);
+        LocalDateTime startTime = LocalDateTime.now();
+        LocalDateTime dueDate = startTime.plusDays(rentalDays);
 
-    Rental rental = new Rental(
-            0,
-            itemId,
-            renterId,
-            startTime,
-            dueDate,
-            null,
-            RentalStatus.ACTIVE);
+        Rental rental = new Rental(
+                0,
+                itemId,
+                renterId,
+                startTime,
+                dueDate,
+                null,
+                RentalStatus.ACTIVE
+        );
 
-    // Save rental and update item together
-    try (Connection connection = databaseConnection.connect()) {
+        // Save the rental and update the item in one transaction.
+        try (Connection connection = databaseConnection.connect()) {
 
-        connection.setAutoCommit(false);
+            connection.setAutoCommit(false);
 
-        try {
-            int rentalId = rentalRepository.save(connection, rental);
+            try {
+                int rentalId = rentalRepository.save(connection, rental);
 
-            itemRepository.updateStatus(
-                    connection,
-                    itemId,
-                    ItemStatus.RENTED);
+                itemRepository.updateStatus(
+                        connection,
+                        itemId,
+                        ItemStatus.RENTED
+                );
 
-            connection.commit();
+                connection.commit();
 
-            return rentalId;
+                return rentalId;
 
-        } catch (SQLException | RuntimeException e) {
-            connection.rollback();
-            throw e;
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            }
         }
     }
-}
 
-
-    public void returnItem(int rentalId) throws SQLException {
+    // Only the owner of the item can confirm its return.
+    public void returnItem(int rentalId, int ownerId) throws SQLException {
 
         Rental rental = rentalRepository.findById(rentalId);
 
@@ -123,6 +116,18 @@ public int rentItem(
 
         Item item = itemRepository.findById(rental.getItemId());
 
+        if (item == null) {
+            throw new IllegalArgumentException(
+                    "The item associated with this rental does not exist.");
+        }
+
+        // Check ownership before changing anything in the database.
+        if (item.getOwnerId() != ownerId) {
+            throw new IllegalArgumentException(
+                    "You cannot confirm the return of another owner's item.");
+        }
+
+        // Close the rental and update the item in one transaction.
         try (Connection connection = databaseConnection.connect()) {
 
             connection.setAutoCommit(false);
@@ -130,12 +135,14 @@ public int rentItem(
             try {
                 rentalRepository.closeRental(connection, rentalId);
 
-                // Keep the item unlisted if it was delisted while rented.
+                // Make the item available again if it was rented.
+                // An item that was delisted remains unlisted.
                 if (item.getStatus() == ItemStatus.RENTED) {
                     itemRepository.updateStatus(
                             connection,
                             item.getId(),
-                            ItemStatus.AVAILABLE);
+                            ItemStatus.AVAILABLE
+                    );
                 }
 
                 connection.commit();
@@ -147,7 +154,11 @@ public int rentItem(
         }
     }
 
-    public List<RentalDetails> getActiveRentals(int ownerId) throws SQLException {
-        return rentalRepository.findAllActiveRentalDetailsByOwnerId(ownerId);
+    // Get active rentals for items owned by a user.
+    public List<RentalDetails> getActiveRentals(int ownerId)
+            throws SQLException {
+
+        return rentalRepository
+                .findAllActiveRentalDetailsByOwnerId(ownerId);
     }
 }

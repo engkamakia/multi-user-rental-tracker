@@ -456,7 +456,7 @@ public class ConsoleMenu {
 
                 if (confirmation.equalsIgnoreCase("y")) {
 
-                    rentalService.returnItem(rental.getRentalId());
+                    rentalService.returnItem(rental.getRentalId(), owner.getId());
 
                     System.out.println("Return confirmed successfully!");
 
