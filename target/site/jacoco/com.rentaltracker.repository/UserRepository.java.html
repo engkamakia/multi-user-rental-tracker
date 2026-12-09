@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">com.rentaltracker.repository</a> &gt; <span class="el_source">UserRepository.java</span></div><h1>UserRepository.java</h1><pre class="source lang-java linenums">
-package com.rentaltracker.repository;
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserRepository.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">com.rentaltracker.repository</a> &gt; <span class="el_source">UserRepository.java</span></div><h1>UserRepository.java</h1><pre class="source lang-java linenums">package com.rentaltracker.repository;
 
 import com.rentaltracker.domain.User;
 import com.rentaltracker.infrastructure.DatabaseConnection;
@@ -17,112 +16,159 @@ public class UserRepository {
 
     private final DatabaseConnection databaseConnection;
 
-<span class="fc" id="L20">    public UserRepository(DatabaseConnection databaseConnection) {</span>
-<span class="fc" id="L21">        this.databaseConnection = databaseConnection;</span>
-<span class="fc" id="L22">    }</span>
+<span class="fc" id="L19">    public UserRepository(DatabaseConnection databaseConnection) {</span>
+<span class="fc" id="L20">        this.databaseConnection = databaseConnection;</span>
+<span class="fc" id="L21">    }</span>
 
     public void save(User user) {
-<span class="fc" id="L25">        String sql = &quot;INSERT INTO users (username) VALUES (?)&quot;;</span>
+<span class="fc" id="L24">        String sql = &quot;INSERT INTO users (username) VALUES (?)&quot;;</span>
 
-<span class="fc" id="L27">        try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L28">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L26">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L27">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="fc" id="L30">            statement.setString(1, user.getUsername());</span>
-<span class="fc" id="L31">            statement.executeUpdate();</span>
+<span class="fc" id="L29">            statement.setString(1, user.getUsername());</span>
+<span class="fc" id="L30">            statement.executeUpdate();</span>
 
-<span class="fc" id="L33">        } catch (SQLException e) {</span>
+<span class="fc" id="L32">        } catch (SQLException e) {</span>
 
-<span class="pc bpc" id="L35" title="1 of 2 branches missed.">            if (e.getErrorCode() == 19) {</span>
-<span class="fc" id="L36">                throw new DatabaseConstraintException(</span>
+<span class="pc bpc" id="L34" title="1 of 2 branches missed.">            if (e.getErrorCode() == 19) {</span>
+<span class="fc" id="L35">                throw new DatabaseConstraintException(</span>
                         &quot;Username already exists.&quot;,
                         e);
             }
 
-<span class="nc" id="L41">            throw new DatabaseOperationException(</span>
+<span class="nc" id="L40">            throw new DatabaseOperationException(</span>
                     &quot;Failed to save user.&quot;,
                     e);
-<span class="fc" id="L44">        }</span>
-<span class="fc" id="L45">    }</span>
+<span class="fc" id="L43">        }</span>
+<span class="fc" id="L44">    }</span>
+
+    public void save(User user, String passwordHash) {
+<span class="nc" id="L47">    String sql = &quot;INSERT INTO users (username, password) VALUES (?, ?)&quot;;</span>
+
+<span class="nc" id="L49">    try (Connection connection = databaseConnection.connect();</span>
+<span class="nc" id="L50">            PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+
+<span class="nc" id="L52">        statement.setString(1, user.getUsername());</span>
+<span class="nc" id="L53">        statement.setString(2, passwordHash);</span>
+<span class="nc" id="L54">        statement.executeUpdate();</span>
+
+<span class="nc" id="L56">    } catch (SQLException e) {</span>
+
+<span class="nc bnc" id="L58" title="All 2 branches missed.">        if (e.getErrorCode() == 19) {</span>
+<span class="nc" id="L59">            throw new DatabaseConstraintException(</span>
+                    &quot;Username already exists.&quot;,
+                    e);
+        }
+
+<span class="nc" id="L64">        throw new DatabaseOperationException(</span>
+                &quot;Failed to save user.&quot;,
+                e);
+<span class="nc" id="L67">    }</span>
+<span class="nc" id="L68">}</span>
+
+public String findPasswordHashByUsername(String username) {
+<span class="nc" id="L71">    String sql = &quot;SELECT password FROM users WHERE username = ?&quot;;</span>
+
+<span class="nc" id="L73">    try (Connection connection = databaseConnection.connect();</span>
+<span class="nc" id="L74">            PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+
+<span class="nc" id="L76">        statement.setString(1, username);</span>
+
+<span class="nc" id="L78">        try (ResultSet resultSet = statement.executeQuery()) {</span>
+<span class="nc bnc" id="L79" title="All 2 branches missed.">            if (resultSet.next()) {</span>
+<span class="nc" id="L80">                return resultSet.getString(&quot;password&quot;);</span>
+            }
+<span class="nc bnc" id="L82" title="All 2 branches missed.">        }</span>
+
+<span class="nc bnc" id="L84" title="All 4 branches missed.">    } catch (SQLException e) {</span>
+<span class="nc" id="L85">        throw new DatabaseOperationException(</span>
+                &quot;Failed to retrieve user password hash.&quot;,
+                e);
+<span class="nc" id="L88">    }</span>
+
+<span class="nc" id="L90">    return null;</span>
+}
 
     public User findByUsername(String username) {
 
-<span class="fc" id="L49">        String sql = &quot;SELECT * FROM users WHERE username = ?&quot;;</span>
+<span class="fc" id="L95">        String sql = &quot;SELECT * FROM users WHERE username = ?&quot;;</span>
 
-<span class="fc" id="L51">        try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L52">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L97">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L98">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="fc" id="L54">            statement.setString(1, username);</span>
+<span class="fc" id="L100">            statement.setString(1, username);</span>
 
-<span class="fc" id="L56">            try (ResultSet resultSet = statement.executeQuery()) {</span>
+<span class="fc" id="L102">            try (ResultSet resultSet = statement.executeQuery()) {</span>
 
-<span class="fc bfc" id="L58" title="All 2 branches covered.">                if (resultSet.next()) {</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">                if (resultSet.next()) {</span>
 
-<span class="fc" id="L60">                    int id = resultSet.getInt(&quot;id&quot;);</span>
-<span class="fc" id="L61">                    String foundUsername = resultSet.getString(&quot;username&quot;);</span>
+<span class="fc" id="L106">                    int id = resultSet.getInt(&quot;id&quot;);</span>
+<span class="fc" id="L107">                    String foundUsername = resultSet.getString(&quot;username&quot;);</span>
 
-<span class="fc" id="L63">                    String createdAtText = resultSet.getString(&quot;created_at&quot;);</span>
+<span class="fc" id="L109">                    String createdAtText = resultSet.getString(&quot;created_at&quot;);</span>
                     LocalDateTime createdAt;
 
                     try {
-<span class="fc" id="L67">                        createdAt = LocalDateTime.parse(</span>
-<span class="fc" id="L68">                                createdAtText.replace(&quot; &quot;, &quot;T&quot;));</span>
-<span class="fc" id="L69">                    } catch (java.time.format.DateTimeParseException e) {</span>
-<span class="fc" id="L70">                        throw new DataMappingException(</span>
+<span class="fc" id="L113">                        createdAt = LocalDateTime.parse(</span>
+<span class="fc" id="L114">                                createdAtText.replace(&quot; &quot;, &quot;T&quot;));</span>
+<span class="fc" id="L115">                    } catch (java.time.format.DateTimeParseException e) {</span>
+<span class="fc" id="L116">                        throw new DataMappingException(</span>
                                 &quot;Invalid user creation date in database.&quot;,
                                 e);
-<span class="fc" id="L73">                    }</span>
+<span class="fc" id="L119">                    }</span>
 
-<span class="fc" id="L75">                    return new User(id, foundUsername, createdAt);</span>
+<span class="fc" id="L121">                    return new User(id, foundUsername, createdAt);</span>
                 }
-<span class="pc bpc" id="L77" title="1 of 2 branches missed.">            }</span>
+<span class="pc bpc" id="L123" title="1 of 2 branches missed.">            }</span>
 
-<span class="pc bpc" id="L79" title="2 of 4 branches missed.">        } catch (SQLException e) {</span>
-<span class="nc" id="L80">            throw new DatabaseOperationException(</span>
+<span class="pc bpc" id="L125" title="2 of 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="nc" id="L126">            throw new DatabaseOperationException(</span>
                     &quot;Failed to find user by username.&quot;,
                     e);
-<span class="fc" id="L83">        }</span>
+<span class="fc" id="L129">        }</span>
 
-<span class="fc" id="L85">        return null;</span>
+<span class="fc" id="L131">        return null;</span>
     }
 
     public User findById(int id) {
 
-<span class="fc" id="L90">        String sql = &quot;SELECT * FROM users WHERE id = ?&quot;;</span>
+<span class="fc" id="L136">        String sql = &quot;SELECT * FROM users WHERE id = ?&quot;;</span>
 
-<span class="fc" id="L92">        try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L93">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L138">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L139">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="fc" id="L95">            statement.setInt(1, id);</span>
+<span class="fc" id="L141">            statement.setInt(1, id);</span>
 
-<span class="fc" id="L97">            try (ResultSet resultSet = statement.executeQuery()) {</span>
+<span class="fc" id="L143">            try (ResultSet resultSet = statement.executeQuery()) {</span>
 
-<span class="fc bfc" id="L99" title="All 2 branches covered.">                if (resultSet.next()) {</span>
+<span class="fc bfc" id="L145" title="All 2 branches covered.">                if (resultSet.next()) {</span>
 
-<span class="fc" id="L101">                    String username = resultSet.getString(&quot;username&quot;);</span>
+<span class="fc" id="L147">                    String username = resultSet.getString(&quot;username&quot;);</span>
 
-<span class="fc" id="L103">                    String createdAtText = resultSet.getString(&quot;created_at&quot;);</span>
+<span class="fc" id="L149">                    String createdAtText = resultSet.getString(&quot;created_at&quot;);</span>
                     LocalDateTime createdAt;
 
                     try {
-<span class="fc" id="L107">                        createdAt = LocalDateTime.parse(</span>
-<span class="fc" id="L108">                                createdAtText.replace(&quot; &quot;, &quot;T&quot;));</span>
-<span class="nc" id="L109">                    } catch (java.time.format.DateTimeParseException e) {</span>
-<span class="nc" id="L110">                        throw new DataMappingException(</span>
+<span class="fc" id="L153">                        createdAt = LocalDateTime.parse(</span>
+<span class="fc" id="L154">                                createdAtText.replace(&quot; &quot;, &quot;T&quot;));</span>
+<span class="nc" id="L155">                    } catch (java.time.format.DateTimeParseException e) {</span>
+<span class="nc" id="L156">                        throw new DataMappingException(</span>
                                 &quot;Invalid user creation date in database.&quot;,
                                 e);
-<span class="fc" id="L113">                    }</span>
+<span class="fc" id="L159">                    }</span>
 
-<span class="fc" id="L115">                    return new User(id, username, createdAt);</span>
+<span class="fc" id="L161">                    return new User(id, username, createdAt);</span>
                 }
-<span class="pc bpc" id="L117" title="1 of 2 branches missed.">            }</span>
+<span class="pc bpc" id="L163" title="1 of 2 branches missed.">            }</span>
 
-<span class="pc bpc" id="L119" title="2 of 4 branches missed.">        } catch (SQLException e) {</span>
-<span class="fc" id="L120">            throw new DatabaseOperationException(</span>
+<span class="pc bpc" id="L165" title="2 of 4 branches missed.">        } catch (SQLException e) {</span>
+<span class="fc" id="L166">            throw new DatabaseOperationException(</span>
                     &quot;Failed to find user by ID.&quot;,
                     e);
-<span class="fc" id="L123">        }</span>
+<span class="fc" id="L169">        }</span>
 
-<span class="fc" id="L125">        return null;</span>
+<span class="fc" id="L171">        return null;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

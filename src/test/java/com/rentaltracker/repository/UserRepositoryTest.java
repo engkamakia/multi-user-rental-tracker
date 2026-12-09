@@ -142,4 +142,26 @@ class UserRepositoryTest {
                 DatabaseOperationException.class,
                 () -> userRepository.findById(1));
     }
+
+    @Test
+void shouldSaveAndRetrievePasswordHash() {
+
+    User user = new User(0, "George", null);
+    String passwordHash = "sample-argon2-hash";
+
+    userRepository.save(user, passwordHash);
+
+    String storedHash = userRepository.findPasswordHashByUsername("George");
+
+    assertNotNull(storedHash);
+    assertEquals(passwordHash, storedHash);
+}
+
+@Test
+void shouldReturnNullWhenPasswordHashDoesNotExist() {
+
+    String storedHash = userRepository.findPasswordHashByUsername("Unknown");
+
+    assertNull(storedHash);
+}
 }
