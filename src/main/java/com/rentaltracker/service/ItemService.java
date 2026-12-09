@@ -1,16 +1,12 @@
+
 package com.rentaltracker.service;
 
-import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import com.rentaltracker.repository.ItemRepository;
-
 import com.rentaltracker.domain.Item;
 import com.rentaltracker.domain.ItemStatus;
-import java.sql.SQLException;
-import java.util.List;
-
+import com.rentaltracker.repository.ItemRepository;
 import com.rentaltracker.repository.RentalRepository;
 
 public class ItemService {
@@ -18,16 +14,26 @@ public class ItemService {
     private final ItemRepository itemRepository;
     private final RentalRepository rentalRepository;
 
-    public ItemService(ItemRepository itemRepository, RentalRepository rentalRepository) {
+    public ItemService(
+            ItemRepository itemRepository,
+            RentalRepository rentalRepository) {
+
         this.itemRepository = itemRepository;
         this.rentalRepository = rentalRepository;
     }
 
-    public List<Item> getOwnerInventory(int ownerId) throws SQLException {
+    // View items belonging to the logged-in user.
+    public List<Item> getOwnerInventory(int ownerId) {
         return itemRepository.findAllByOwnerId(ownerId);
     }
 
-    public void delistItem(int itemId, int ownerId) throws SQLException {
+    // Browse available items belonging to other users.
+    public List<Item> getAvailableListings(int userId) {
+        return itemRepository.findAvailableItemsExcludingOwner(userId);
+    }
+
+    // Delist an item.
+    public void delistItem(int itemId, int ownerId) {
 
         Item item = itemRepository.findById(itemId);
 
@@ -48,7 +54,8 @@ public class ItemService {
         itemRepository.updateStatus(itemId, ItemStatus.UNLISTED);
     }
 
-    public void relistItem(int itemId, int ownerId) throws SQLException {
+    // Relist an item.
+    public void relistItem(int itemId, int ownerId) {
 
         Item item = itemRepository.findById(itemId);
 
@@ -74,6 +81,7 @@ public class ItemService {
         itemRepository.updateStatus(itemId, ItemStatus.AVAILABLE);
     }
 
+    // Create a new item.
     public int createItem(
             int ownerId,
             String name,
@@ -101,11 +109,12 @@ public class ItemService {
         return itemRepository.save(item);
     }
 
-    public List<Item> getAvailableItems(int ownerId) throws SQLException {
-    List<Item> items = itemRepository.findAllByOwnerId(ownerId);
+    // View available items belonging to the logged-in user.
+    public List<Item> getAvailableItems(int ownerId) {
+        List<Item> items = itemRepository.findAllByOwnerId(ownerId);
 
-    return items.stream()
-            .filter(item -> item.getStatus() == ItemStatus.AVAILABLE)
-            .toList();
-}
+        return items.stream()
+                .filter(item -> item.getStatus() == ItemStatus.AVAILABLE)
+                .toList();
+    }
 }

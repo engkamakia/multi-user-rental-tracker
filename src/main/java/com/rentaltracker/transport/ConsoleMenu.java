@@ -25,6 +25,7 @@ public class ConsoleMenu {
             User owner,
             ItemService itemService,
             RentalService rentalService) {
+
         this.scanner = scanner;
         this.owner = owner;
         this.itemService = itemService;
@@ -37,7 +38,7 @@ public class ConsoleMenu {
         System.out.println("\n=== Rental tracker ===");
         System.out.println("1) List an item");
         System.out.println("2) View my inventory");
-        System.out.println("3) Record a rental");
+        System.out.println("3) Browse listings");
         System.out.println("4) Confirm a return");
         System.out.println("5) Exit");
         System.out.print("> ");
@@ -65,7 +66,7 @@ public class ConsoleMenu {
                         break;
 
                     case "3":
-                        recordRental();
+                        browseListings();
                         break;
 
                     case "4":
@@ -121,7 +122,7 @@ public class ConsoleMenu {
         }
     }
 
-    // View inventory
+    // View personal inventory
 
     private void viewInventory() throws SQLException {
 
@@ -255,7 +256,7 @@ public class ConsoleMenu {
                 System.out.println("Invalid choice.");
             }
 
-        } catch (SQLException | IllegalArgumentException e) {
+        } catch (IllegalArgumentException e) {
             System.out.println("Unable to update item: " + e.getMessage());
         }
 
@@ -263,16 +264,16 @@ public class ConsoleMenu {
         scanner.nextLine();
     }
 
-    // Record a rental
+    // Browse and rent items belonging to other users
 
-    private void recordRental() throws SQLException {
+    private void browseListings() throws SQLException {
 
-        System.out.println("\n=== Record a rental ===");
+        System.out.println("\n=== Browse listings ===");
 
-        List<Item> items = itemService.getAvailableItems(owner.getId());
+        List<Item> items = itemService.getAvailableListings(owner.getId());
 
         if (items.isEmpty()) {
-            System.out.println("There are no available items to rent.");
+            System.out.println("There are no available listings from other users.");
             return;
         }
 
@@ -286,7 +287,7 @@ public class ConsoleMenu {
             int start = page * PAGE_SIZE;
             int end = Math.min(start + PAGE_SIZE, items.size());
 
-            System.out.println("\nAvailable items");
+            System.out.println("\nAvailable listings");
             System.out.println("Page " + (page + 1) + " of " + totalPages);
 
             for (int i = start; i < end; i++) {
@@ -339,26 +340,28 @@ public class ConsoleMenu {
 
                 Item selectedItem = items.get(start + selected - 1);
 
-                System.out.print("Renter username: ");
-                String renterUsername = scanner.nextLine().trim();
+                System.out.println("\n=== Item details ===");
+                System.out.println("Name: " + selectedItem.getName());
+                System.out.println("Description: " + selectedItem.getDescription());
+                System.out.println("Cost per day: " + selectedItem.getCostPerDay());
 
-                System.out.print("Rental duration in days: ");
+                System.out.print("\nRental duration in days: ");
+
                 int rentalDays = Integer.parseInt(scanner.nextLine().trim());
 
                 rentalService.rentItem(
                         selectedItem.getId(),
                         owner.getId(),
-                        renterUsername,
                         rentalDays);
 
-                System.out.println("Rental recorded successfully!");
+                System.out.println("Item rented successfully!");
                 return;
 
             } catch (NumberFormatException e) {
                 System.out.println("Please enter a valid number.");
 
             } catch (IllegalArgumentException e) {
-                System.out.println("Unable to record rental: " + e.getMessage());
+                System.out.println("Unable to rent item: " + e.getMessage());
             }
         }
     }
@@ -369,7 +372,8 @@ public class ConsoleMenu {
 
         System.out.println("\n=== Confirm a return ===");
 
-        List<RentalDetails> rentals = rentalService.getActiveRentals(owner.getId());
+        List<RentalDetails> rentals =
+                rentalService.getActiveRentals(owner.getId());
 
         if (rentals.isEmpty()) {
             System.out.println("There are no active rentals.");

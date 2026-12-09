@@ -4,6 +4,5 @@ com/rentaltracker/security/PasswordHasherTest.class
 com/rentaltracker/service/ItemServiceTest.class
 com/rentaltracker/repository/RentalRepositoryTest.class
 com/rentaltracker/repository/UserRepositoryTest.class
-com/rentaltracker/transport/ConsoleMenuTest.class
 com/rentaltracker/service/RentalServiceTest.class
 com/rentaltracker/service/AuthenticationServiceTest.class

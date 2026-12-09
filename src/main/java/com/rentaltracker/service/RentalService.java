@@ -39,78 +39,74 @@ public class RentalService {
         this.userRepository = userRepository;
     }
 
-    public int rentItem(
-            int itemId,
-            int ownerId,
-            String renterUsername,
-            int rentalDays) throws SQLException {
+    
+public int rentItem(
+        int itemId,
+        int renterId,
+        int rentalDays) throws SQLException {
 
-        // Find the item
-        Item item = itemRepository.findById(itemId);
+    // Find the item
+    Item item = itemRepository.findById(itemId);
 
-        if (item == null) {
-            throw new IllegalArgumentException("Item does not exist.");
-        }
+    if (item == null) {
+        throw new IllegalArgumentException("Item does not exist.");
+    }
 
-        if (item.getOwnerId() != ownerId) {
-            throw new IllegalArgumentException(
-                    "You cannot rent another owner's item.");
-        }
+    // A user cannot rent their own item
+    if (item.getOwnerId() == renterId) {
+        throw new IllegalArgumentException(
+                "You cannot rent your own item.");
+    }
 
-        if (item.getStatus() != ItemStatus.AVAILABLE) {
-            throw new IllegalArgumentException(
-                    "This item is not available for rent.");
-        }
+    // Check item availability
+    if (item.getStatus() != ItemStatus.AVAILABLE) {
+        throw new IllegalArgumentException(
+                "This item is not available for rent.");
+    }
 
-        if (rentalDays <= 0) {
-            throw new IllegalArgumentException(
-                    "Rental duration must be greater than zero.");
-        }
+    // Validate rental duration
+    if (rentalDays <= 0) {
+        throw new IllegalArgumentException(
+                "Rental duration must be greater than zero.");
+    }
 
-        // Find or create the renter
-        User renter = userRepository.findByUsername(renterUsername);
+    // Calculate rental dates
+    LocalDateTime startTime = LocalDateTime.now();
+    LocalDateTime dueDate = startTime.plusDays(rentalDays);
 
-        if (renter == null) {
-            userRepository.save(new User(0, renterUsername, null));
-            renter = userRepository.findByUsername(renterUsername);
-        }
+    Rental rental = new Rental(
+            0,
+            itemId,
+            renterId,
+            startTime,
+            dueDate,
+            null,
+            RentalStatus.ACTIVE);
 
-        // Calculate rental dates
-        LocalDateTime startTime = LocalDateTime.now();
-        LocalDateTime dueDate = startTime.plusDays(rentalDays);
+    // Save rental and update item together
+    try (Connection connection = databaseConnection.connect()) {
 
-        Rental rental = new Rental(
-                0,
-                itemId,
-                renter.getId(),
-                startTime,
-                dueDate,
-                null,
-                RentalStatus.ACTIVE);
+        connection.setAutoCommit(false);
 
-        // Save rental and update item together
-        try (Connection connection = databaseConnection.connect()) {
+        try {
+            int rentalId = rentalRepository.save(connection, rental);
 
-            connection.setAutoCommit(false);
+            itemRepository.updateStatus(
+                    connection,
+                    itemId,
+                    ItemStatus.RENTED);
 
-            try {
-                int rentalId = rentalRepository.save(connection, rental);
+            connection.commit();
 
-                itemRepository.updateStatus(
-                        connection,
-                        itemId,
-                        ItemStatus.RENTED);
+            return rentalId;
 
-                connection.commit();
-
-                return rentalId;
-
-            } catch (SQLException | RuntimeException e) {
-                connection.rollback();
-                throw e;
-            }
+        } catch (SQLException | RuntimeException e) {
+            connection.rollback();
+            throw e;
         }
     }
+}
+
 
     public void returnItem(int rentalId) throws SQLException {
 
