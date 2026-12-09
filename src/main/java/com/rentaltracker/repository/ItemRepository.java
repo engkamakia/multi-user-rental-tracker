@@ -195,6 +195,78 @@ public class ItemRepository {
         return items;
     }
 
+
+
+public List<Item> findAvailableItemsExcludingOwner(int ownerId) {
+
+    List<Item> items = new ArrayList<>();
+
+    String sql = """
+            SELECT * FROM listed_items
+            WHERE owner_id != ?
+            AND status = 'AVAILABLE'
+            ORDER BY item_id
+            """;
+
+    try (Connection connection = databaseConnection.connect();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
+
+        statement.setInt(1, ownerId);
+
+        try (ResultSet resultSet = statement.executeQuery()) {
+
+            while (resultSet.next()) {
+
+                int itemId = resultSet.getInt("item_id");
+                int itemOwnerId = resultSet.getInt("owner_id");
+                String name = resultSet.getString("item_name");
+                String description = resultSet.getString("description");
+                double costPerDay = resultSet.getDouble("cost_per_day");
+
+                ItemStatus status;
+
+                try {
+                    status = ItemStatus.valueOf(resultSet.getString("status"));
+                } catch (IllegalArgumentException e) {
+                    throw new DataMappingException(
+                            "Invalid item status in database.",
+                            e);
+                }
+
+                String createdAtText = resultSet.getString("created_at");
+
+                LocalDateTime createdAt;
+
+                try {
+                    createdAt = LocalDateTime.parse(
+                            createdAtText.replace(" ", "T"));
+                } catch (java.time.format.DateTimeParseException e) {
+                    throw new DataMappingException(
+                            "Invalid item creation date in database.",
+                            e);
+                }
+
+                items.add(new Item(
+                        itemId,
+                        itemOwnerId,
+                        name,
+                        description,
+                        costPerDay,
+                        status,
+                        createdAt));
+            }
+        }
+
+    } catch (SQLException e) {
+        throw new DatabaseOperationException(
+                "Failed to retrieve available listings.",
+                e);
+    }
+
+    return items;
+}
+
+
     public void updateStatus(int itemId, ItemStatus status) {
 
         String sql = "UPDATE listed_items SET status = ? WHERE item_id = ?";

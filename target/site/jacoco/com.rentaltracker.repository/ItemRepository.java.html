@@ -195,49 +195,121 @@ public class ItemRepository {
 <span class="fc" id="L195">        return items;</span>
     }
 
+
+
+public List&lt;Item&gt; findAvailableItemsExcludingOwner(int ownerId) {
+
+<span class="nc" id="L202">    List&lt;Item&gt; items = new ArrayList&lt;&gt;();</span>
+
+<span class="nc" id="L204">    String sql = &quot;&quot;&quot;</span>
+            SELECT * FROM listed_items
+            WHERE owner_id != ?
+            AND status = 'AVAILABLE'
+            ORDER BY item_id
+            &quot;&quot;&quot;;
+
+<span class="nc" id="L211">    try (Connection connection = databaseConnection.connect();</span>
+<span class="nc" id="L212">            PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+
+<span class="nc" id="L214">        statement.setInt(1, ownerId);</span>
+
+<span class="nc" id="L216">        try (ResultSet resultSet = statement.executeQuery()) {</span>
+
+<span class="nc bnc" id="L218" title="All 2 branches missed.">            while (resultSet.next()) {</span>
+
+<span class="nc" id="L220">                int itemId = resultSet.getInt(&quot;item_id&quot;);</span>
+<span class="nc" id="L221">                int itemOwnerId = resultSet.getInt(&quot;owner_id&quot;);</span>
+<span class="nc" id="L222">                String name = resultSet.getString(&quot;item_name&quot;);</span>
+<span class="nc" id="L223">                String description = resultSet.getString(&quot;description&quot;);</span>
+<span class="nc" id="L224">                double costPerDay = resultSet.getDouble(&quot;cost_per_day&quot;);</span>
+
+                ItemStatus status;
+
+                try {
+<span class="nc" id="L229">                    status = ItemStatus.valueOf(resultSet.getString(&quot;status&quot;));</span>
+<span class="nc" id="L230">                } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L231">                    throw new DataMappingException(</span>
+                            &quot;Invalid item status in database.&quot;,
+                            e);
+<span class="nc" id="L234">                }</span>
+
+<span class="nc" id="L236">                String createdAtText = resultSet.getString(&quot;created_at&quot;);</span>
+
+                LocalDateTime createdAt;
+
+                try {
+<span class="nc" id="L241">                    createdAt = LocalDateTime.parse(</span>
+<span class="nc" id="L242">                            createdAtText.replace(&quot; &quot;, &quot;T&quot;));</span>
+<span class="nc" id="L243">                } catch (java.time.format.DateTimeParseException e) {</span>
+<span class="nc" id="L244">                    throw new DataMappingException(</span>
+                            &quot;Invalid item creation date in database.&quot;,
+                            e);
+<span class="nc" id="L247">                }</span>
+
+<span class="nc" id="L249">                items.add(new Item(</span>
+                        itemId,
+                        itemOwnerId,
+                        name,
+                        description,
+                        costPerDay,
+                        status,
+                        createdAt));
+<span class="nc" id="L257">            }</span>
+        }
+
+<span class="nc" id="L260">    } catch (SQLException e) {</span>
+<span class="nc" id="L261">        throw new DatabaseOperationException(</span>
+                &quot;Failed to retrieve available listings.&quot;,
+                e);
+<span class="nc" id="L264">    }</span>
+
+<span class="nc" id="L266">    return items;</span>
+}
+
+
     public void updateStatus(int itemId, ItemStatus status) {
 
-<span class="fc" id="L200">        String sql = &quot;UPDATE listed_items SET status = ? WHERE item_id = ?&quot;;</span>
+<span class="fc" id="L272">        String sql = &quot;UPDATE listed_items SET status = ? WHERE item_id = ?&quot;;</span>
 
-<span class="fc" id="L202">        try (Connection connection = databaseConnection.connect();</span>
-<span class="fc" id="L203">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L274">        try (Connection connection = databaseConnection.connect();</span>
+<span class="fc" id="L275">                PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="fc" id="L205">            statement.setString(1, status.name());</span>
-<span class="fc" id="L206">            statement.setInt(2, itemId);</span>
+<span class="fc" id="L277">            statement.setString(1, status.name());</span>
+<span class="fc" id="L278">            statement.setInt(2, itemId);</span>
 
-<span class="fc" id="L208">            int rowsUpdated = statement.executeUpdate();</span>
+<span class="fc" id="L280">            int rowsUpdated = statement.executeUpdate();</span>
 
-<span class="fc bfc" id="L210" title="All 2 branches covered.">            if (rowsUpdated == 0) {</span>
-<span class="fc" id="L211">                throw new RecordNotFoundException(</span>
+<span class="fc bfc" id="L282" title="All 2 branches covered.">            if (rowsUpdated == 0) {</span>
+<span class="fc" id="L283">                throw new RecordNotFoundException(</span>
                         &quot;Item not found with ID: &quot; + itemId);
             }
 
-<span class="nc" id="L215">        } catch (SQLException e) {</span>
-<span class="nc" id="L216">            throw new DatabaseOperationException(</span>
+<span class="nc" id="L287">        } catch (SQLException e) {</span>
+<span class="nc" id="L288">            throw new DatabaseOperationException(</span>
                     &quot;Failed to update item status.&quot;,
                     e);
-<span class="fc" id="L219">        }</span>
-<span class="fc" id="L220">    }</span>
+<span class="fc" id="L291">        }</span>
+<span class="fc" id="L292">    }</span>
 
     public void updateStatus(
             Connection connection,
             int itemId,
             ItemStatus status) throws SQLException {
 
-<span class="fc" id="L227">        String sql = &quot;UPDATE listed_items SET status = ? WHERE item_id = ?&quot;;</span>
+<span class="fc" id="L299">        String sql = &quot;UPDATE listed_items SET status = ? WHERE item_id = ?&quot;;</span>
 
-<span class="fc" id="L229">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
+<span class="fc" id="L301">        try (PreparedStatement statement = connection.prepareStatement(sql)) {</span>
 
-<span class="fc" id="L231">            statement.setString(1, status.name());</span>
-<span class="fc" id="L232">            statement.setInt(2, itemId);</span>
+<span class="fc" id="L303">            statement.setString(1, status.name());</span>
+<span class="fc" id="L304">            statement.setInt(2, itemId);</span>
 
-<span class="fc" id="L234">            int rowsUpdated = statement.executeUpdate();</span>
+<span class="fc" id="L306">            int rowsUpdated = statement.executeUpdate();</span>
 
-<span class="pc bpc" id="L236" title="1 of 2 branches missed.">            if (rowsUpdated == 0) {</span>
-<span class="nc" id="L237">                throw new RecordNotFoundException(</span>
+<span class="pc bpc" id="L308" title="1 of 2 branches missed.">            if (rowsUpdated == 0) {</span>
+<span class="nc" id="L309">                throw new RecordNotFoundException(</span>
                         &quot;Item not found with ID: &quot; + itemId);
             }
         }
-<span class="fc" id="L241">    }</span>
+<span class="fc" id="L313">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
