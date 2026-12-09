@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: com.rentaltracker.repository.RentalRepositoryTest
 -------------------------------------------------------------------------------
-Tests run: 23, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.445 s -- in com.rentaltracker.repository.RentalRepositoryTest
+Tests run: 23, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.130 s -- in com.rentaltracker.repository.RentalRepositoryTest

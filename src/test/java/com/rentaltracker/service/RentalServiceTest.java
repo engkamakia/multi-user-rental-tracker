@@ -175,14 +175,14 @@ class RentalServiceTest {
         );
     }
 
-    @Test
+        @Test
     void shouldReturnRentalAndMakeItemAvailable() throws Exception {
 
         int itemId = createItem("Bicycle", ItemStatus.AVAILABLE);
 
         int rentalId = rentalService.rentItem(itemId, renterId, 3);
 
-        rentalService.returnItem(rentalId);
+        rentalService.returnItem(rentalId, ownerId);
 
         Rental rental = rentalRepository.findById(rentalId);
         Item item = itemRepository.findById(itemId);
@@ -201,7 +201,7 @@ class RentalServiceTest {
 
         itemRepository.updateStatus(itemId, ItemStatus.UNLISTED);
 
-        rentalService.returnItem(rentalId);
+        rentalService.returnItem(rentalId, ownerId);
 
         Item item = itemRepository.findById(itemId);
 
@@ -213,7 +213,7 @@ class RentalServiceTest {
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> rentalService.returnItem(999)
+                () -> rentalService.returnItem(999, ownerId)
         );
     }
 
@@ -224,12 +224,39 @@ class RentalServiceTest {
 
         int rentalId = rentalService.rentItem(itemId, renterId, 3);
 
-        rentalService.returnItem(rentalId);
+        rentalService.returnItem(rentalId, ownerId);
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> rentalService.returnItem(rentalId)
+                () -> rentalService.returnItem(rentalId, ownerId)
         );
+    }
+
+    @Test
+    void shouldRejectAnotherOwnerConfirmingReturn() throws Exception {
+
+        int itemId = createItem("Bicycle", ItemStatus.AVAILABLE);
+
+        int rentalId = rentalService.rentItem(itemId, renterId, 3);
+
+        // Create another user who does not own the item.
+        userRepository.save(new User(0, "anotherOwner", null));
+
+        int anotherOwnerId =
+                userRepository.findByUsername("anotherOwner").getId();
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> rentalService.returnItem(rentalId, anotherOwnerId)
+        );
+
+        // The rental must remain active.
+        Rental rental = rentalRepository.findById(rentalId);
+        assertEquals(RentalStatus.ACTIVE, rental.getStatus());
+
+        // The item must remain rented.
+        Item item = itemRepository.findById(itemId);
+        assertEquals(ItemStatus.RENTED, item.getStatus());
     }
 
     @Test
