@@ -258,4 +258,73 @@ class ItemRepositoryTest {
                                 () -> itemRepository.findById(1));
         }
 
+
+@Test
+void shouldFindAvailableItemsBelongingToOtherUsersOnly() throws SQLException {
+
+        UserRepository userRepository = new UserRepository(databaseConnection);
+
+        userRepository.save(new User(0, "George", null));
+        userRepository.save(new User(0, "Peter", null));
+
+        User george = userRepository.findByUsername("George");
+        User peter = userRepository.findByUsername("Peter");
+
+        Item georgeItem = new Item(
+                        0, george.getId(), "Bicycle", "Mountain bike",
+                        500.0, ItemStatus.AVAILABLE, LocalDateTime.now());
+
+        Item peterItem = new Item(
+                        0, peter.getId(), "Camera", "Digital camera",
+                        800.0, ItemStatus.AVAILABLE, LocalDateTime.now());
+
+        itemRepository.save(georgeItem);
+        itemRepository.save(peterItem);
+
+        List<Item> availableItems =
+                        itemRepository.findAvailableItemsExcludingOwner(george.getId());
+
+        assertEquals(1, availableItems.size());
+        assertEquals("Camera", availableItems.get(0).getName());
+        assertEquals(peter.getId(), availableItems.get(0).getOwnerId());
+}
+
+
+
+@Test
+void shouldExcludeRentedAndDelistedItemsWhenBrowsingListings() throws SQLException {
+
+        UserRepository userRepository = new UserRepository(databaseConnection);
+
+        userRepository.save(new User(0, "George", null));
+        userRepository.save(new User(0, "Peter", null));
+
+        User george = userRepository.findByUsername("George");
+        User peter = userRepository.findByUsername("Peter");
+
+        Item availableItem = new Item(
+                        0, peter.getId(), "Camera", "Digital camera",
+                        800.0, ItemStatus.AVAILABLE, LocalDateTime.now());
+
+        Item rentedItem = new Item(
+                        0, peter.getId(), "Bicycle", "Mountain bike",
+                        500.0, ItemStatus.RENTED, LocalDateTime.now());
+
+        Item delistedItem = new Item(
+                        0, peter.getId(), "Tent", "Camping tent",
+                        600.0, ItemStatus.UNLISTED, LocalDateTime.now());
+
+        itemRepository.save(availableItem);
+        itemRepository.save(rentedItem);
+        itemRepository.save(delistedItem);
+
+        List<Item> availableItems =
+                        itemRepository.findAvailableItemsExcludingOwner(george.getId());
+
+        assertEquals(1, availableItems.size());
+        assertEquals("Camera", availableItems.get(0).getName());
+        assertEquals(ItemStatus.AVAILABLE, availableItems.get(0).getStatus());
+}
+
+
 }
