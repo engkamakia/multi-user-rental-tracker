@@ -68,6 +68,29 @@ public class UserRepository {
     }
 }
 
+public String findPasswordHashByUsername(String username) {
+    String sql = "SELECT password FROM users WHERE username = ?";
+
+    try (Connection connection = databaseConnection.connect();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
+
+        statement.setString(1, username);
+
+        try (ResultSet resultSet = statement.executeQuery()) {
+            if (resultSet.next()) {
+                return resultSet.getString("password");
+            }
+        }
+
+    } catch (SQLException e) {
+        throw new DatabaseOperationException(
+                "Failed to retrieve user password hash.",
+                e);
+    }
+
+    return null;
+}
+
     public User findByUsername(String username) {
 
         String sql = "SELECT * FROM users WHERE username = ?";
