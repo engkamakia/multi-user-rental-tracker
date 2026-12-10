@@ -9,6 +9,9 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.rentaltracker.domain.Item;
 import com.rentaltracker.domain.ItemStatus;
 import com.rentaltracker.exception.DataMappingException;
@@ -18,6 +21,9 @@ import com.rentaltracker.exception.RecordNotFoundException;
 import com.rentaltracker.infrastructure.DatabaseConnection;
 
 public class ItemRepository {
+
+    private static final Logger LOGGER =
+            LoggerFactory.getLogger(ItemRepository.class);
 
     private final DatabaseConnection databaseConnection;
 
@@ -51,6 +57,9 @@ public class ItemRepository {
             }
 
         } catch (SQLException e) {
+            logDatabaseError("ITEM_SAVE_FAILED", e,
+                    "ownerId", item.getOwnerId());
+
             if (e.getErrorCode() == 19) {
                 throw new DatabaseConstraintException(
                         "Cannot save item because its owner does not exist or a database constraint was violated.",
@@ -61,6 +70,11 @@ public class ItemRepository {
                     "Failed to save item.",
                     e);
         }
+
+        LOGGER.atError()
+                .addKeyValue("event", "ITEM_SAVE_FAILED")
+                .addKeyValue("ownerId", item.getOwnerId())
+                .log("No generated item ID was returned.");
 
         throw new DatabaseOperationException(
                 "Failed to save item: no ID was generated.",
@@ -121,6 +135,9 @@ public class ItemRepository {
             }
 
         } catch (SQLException e) {
+            logDatabaseError("ITEM_FIND_BY_ID_FAILED", e,
+                    "itemId", id);
+
             throw new DatabaseOperationException(
                     "Failed to find item by ID.",
                     e);
@@ -187,6 +204,9 @@ public class ItemRepository {
             }
 
         } catch (SQLException e) {
+            logDatabaseError("ITEM_FIND_BY_OWNER_FAILED", e,
+                    "ownerId", ownerId);
+
             throw new DatabaseOperationException(
                     "Failed to find items by owner ID.",
                     e);
@@ -195,77 +215,77 @@ public class ItemRepository {
         return items;
     }
 
+    public List<Item> findAvailableItemsExcludingOwner(int ownerId) {
 
+        List<Item> items = new ArrayList<>();
 
-public List<Item> findAvailableItemsExcludingOwner(int ownerId) {
+        String sql = """
+                SELECT * FROM listed_items
+                WHERE owner_id != ?
+                AND status = 'AVAILABLE'
+                ORDER BY item_id
+                """;
 
-    List<Item> items = new ArrayList<>();
+        try (Connection connection = databaseConnection.connect();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
 
-    String sql = """
-            SELECT * FROM listed_items
-            WHERE owner_id != ?
-            AND status = 'AVAILABLE'
-            ORDER BY item_id
-            """;
+            statement.setInt(1, ownerId);
 
-    try (Connection connection = databaseConnection.connect();
-            PreparedStatement statement = connection.prepareStatement(sql)) {
+            try (ResultSet resultSet = statement.executeQuery()) {
 
-        statement.setInt(1, ownerId);
+                while (resultSet.next()) {
 
-        try (ResultSet resultSet = statement.executeQuery()) {
+                    int itemId = resultSet.getInt("item_id");
+                    int itemOwnerId = resultSet.getInt("owner_id");
+                    String name = resultSet.getString("item_name");
+                    String description = resultSet.getString("description");
+                    double costPerDay = resultSet.getDouble("cost_per_day");
 
-            while (resultSet.next()) {
+                    ItemStatus status;
 
-                int itemId = resultSet.getInt("item_id");
-                int itemOwnerId = resultSet.getInt("owner_id");
-                String name = resultSet.getString("item_name");
-                String description = resultSet.getString("description");
-                double costPerDay = resultSet.getDouble("cost_per_day");
+                    try {
+                        status = ItemStatus.valueOf(resultSet.getString("status"));
+                    } catch (IllegalArgumentException e) {
+                        throw new DataMappingException(
+                                "Invalid item status in database.",
+                                e);
+                    }
 
-                ItemStatus status;
+                    String createdAtText = resultSet.getString("created_at");
 
-                try {
-                    status = ItemStatus.valueOf(resultSet.getString("status"));
-                } catch (IllegalArgumentException e) {
-                    throw new DataMappingException(
-                            "Invalid item status in database.",
-                            e);
+                    LocalDateTime createdAt;
+
+                    try {
+                        createdAt = LocalDateTime.parse(
+                                createdAtText.replace(" ", "T"));
+                    } catch (java.time.format.DateTimeParseException e) {
+                        throw new DataMappingException(
+                                "Invalid item creation date in database.",
+                                e);
+                    }
+
+                    items.add(new Item(
+                            itemId,
+                            itemOwnerId,
+                            name,
+                            description,
+                            costPerDay,
+                            status,
+                            createdAt));
                 }
-
-                String createdAtText = resultSet.getString("created_at");
-
-                LocalDateTime createdAt;
-
-                try {
-                    createdAt = LocalDateTime.parse(
-                            createdAtText.replace(" ", "T"));
-                } catch (java.time.format.DateTimeParseException e) {
-                    throw new DataMappingException(
-                            "Invalid item creation date in database.",
-                            e);
-                }
-
-                items.add(new Item(
-                        itemId,
-                        itemOwnerId,
-                        name,
-                        description,
-                        costPerDay,
-                        status,
-                        createdAt));
             }
+
+        } catch (SQLException e) {
+            logDatabaseError("AVAILABLE_ITEMS_QUERY_FAILED", e,
+                    "ownerId", ownerId);
+
+            throw new DatabaseOperationException(
+                    "Failed to retrieve available listings.",
+                    e);
         }
 
-    } catch (SQLException e) {
-        throw new DatabaseOperationException(
-                "Failed to retrieve available listings.",
-                e);
+        return items;
     }
-
-    return items;
-}
-
 
     public void updateStatus(int itemId, ItemStatus status) {
 
@@ -285,6 +305,9 @@ public List<Item> findAvailableItemsExcludingOwner(int ownerId) {
             }
 
         } catch (SQLException e) {
+            logDatabaseError("ITEM_STATUS_UPDATE_FAILED", e,
+                    "itemId", itemId);
+
             throw new DatabaseOperationException(
                     "Failed to update item status.",
                     e);
@@ -309,6 +332,25 @@ public List<Item> findAvailableItemsExcludingOwner(int ownerId) {
                 throw new RecordNotFoundException(
                         "Item not found with ID: " + itemId);
             }
+
+        } catch (SQLException e) {
+            logDatabaseError("ITEM_STATUS_UPDATE_FAILED", e,
+                    "itemId", itemId);
+
+            throw e;
         }
+    }
+
+    private void logDatabaseError(
+            String event,
+            SQLException exception,
+            String fieldName,
+            int fieldValue) {
+
+        LOGGER.atError()
+                .addKeyValue("event", event)
+                .addKeyValue(fieldName, fieldValue)
+                .setCause(exception)
+                .log("Item repository database operation failed.");
     }
 }
