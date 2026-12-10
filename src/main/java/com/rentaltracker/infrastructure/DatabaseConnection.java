@@ -1,3 +1,4 @@
+
 package com.rentaltracker.infrastructure;
 
 import java.sql.Connection;
@@ -8,9 +9,15 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.rentaltracker.exception.DatabaseConnectionException;
 
 public class DatabaseConnection {
+
+    private static final Logger LOGGER =
+            LoggerFactory.getLogger(DatabaseConnection.class);
 
     private final String url;
 
@@ -33,6 +40,11 @@ public class DatabaseConnection {
                 statement.execute("PRAGMA foreign_keys = ON");
             }
 
+            LOGGER.atInfo()
+                    .addKeyValue("event", "DATABASE_CONNECTION_OPENED")
+                    .addKeyValue("database", "SQLite")
+                    .log("Database connection established.");
+
             return connection;
 
         } catch (SQLException e) {
@@ -44,6 +56,12 @@ public class DatabaseConnection {
                     e.addSuppressed(closeException);
                 }
             }
+
+            LOGGER.atError()
+                    .addKeyValue("event", "DATABASE_CONNECTION_FAILED")
+                    .addKeyValue("database", "SQLite")
+                    .setCause(e)
+                    .log("Unable to connect to the database.");
 
             throw new DatabaseConnectionException(
                     "Unable to connect to the database.", e);
@@ -60,7 +78,10 @@ public class DatabaseConnection {
                 throw new IOException("Database schema file not found!");
             }
 
-            String schema = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            String schema = new String(
+                    input.readAllBytes(),
+                    StandardCharsets.UTF_8
+            );
 
             String[] statements = schema.split(";");
 
@@ -71,6 +92,21 @@ public class DatabaseConnection {
                     }
                 }
             }
+
+            LOGGER.atInfo()
+                    .addKeyValue("event", "DATABASE_INITIALIZED")
+                    .addKeyValue("database", "SQLite")
+                    .log("Database schema initialized successfully.");
+
+        } catch (SQLException | IOException e) {
+
+            LOGGER.atError()
+                    .addKeyValue("event", "DATABASE_INITIALIZATION_FAILED")
+                    .addKeyValue("database", "SQLite")
+                    .setCause(e)
+                    .log("Database initialization failed.");
+
+            throw e;
         }
     }
 }
