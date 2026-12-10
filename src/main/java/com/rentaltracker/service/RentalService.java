@@ -6,6 +6,9 @@ import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.rentaltracker.domain.Item;
 import com.rentaltracker.domain.ItemStatus;
 import com.rentaltracker.domain.Rental;
@@ -17,6 +20,9 @@ import com.rentaltracker.repository.RentalRepository;
 import com.rentaltracker.repository.UserRepository;
 
 public class RentalService {
+
+    private static final Logger LOGGER =
+            LoggerFactory.getLogger(RentalService.class);
 
     private final RentalRepository rentalRepository;
     private final ItemRepository itemRepository;
@@ -44,22 +50,35 @@ public class RentalService {
         Item item = itemRepository.findById(itemId);
 
         if (item == null) {
-            throw new IllegalArgumentException("Item does not exist.");
+            throw validationError(
+                    "RENTAL_VALIDATION_FAILED",
+                    "Item does not exist.",
+                    itemId,
+                    renterId);
         }
 
         if (item.getOwnerId() == renterId) {
-            throw new IllegalArgumentException(
-                    "You cannot rent your own item.");
+            throw validationError(
+                    "RENTAL_OWNERSHIP_VIOLATION",
+                    "You cannot rent your own item.",
+                    itemId,
+                    renterId);
         }
 
         if (item.getStatus() != ItemStatus.AVAILABLE) {
-            throw new IllegalArgumentException(
-                    "This item is not available for rent.");
+            throw validationError(
+                    "RENTAL_VALIDATION_FAILED",
+                    "This item is not available for rent.",
+                    itemId,
+                    renterId);
         }
 
         if (rentalDays <= 0) {
-            throw new IllegalArgumentException(
-                    "Rental duration must be greater than zero.");
+            throw validationError(
+                    "RENTAL_VALIDATION_FAILED",
+                    "Rental duration must be greater than zero.",
+                    itemId,
+                    renterId);
         }
 
         LocalDateTime startTime = LocalDateTime.now();
@@ -91,10 +110,26 @@ public class RentalService {
 
                 connection.commit();
 
+                LOGGER.atInfo()
+                        .addKeyValue("event", "RENTAL_CREATED")
+                        .addKeyValue("rentalId", rentalId)
+                        .addKeyValue("itemId", itemId)
+                        .addKeyValue("renterId", renterId)
+                        .addKeyValue("rentalDays", rentalDays)
+                        .log("Rental created successfully.");
+
                 return rentalId;
 
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
+
+                LOGGER.atError()
+                        .addKeyValue("event", "RENTAL_TRANSACTION_FAILED")
+                        .addKeyValue("itemId", itemId)
+                        .addKeyValue("renterId", renterId)
+                        .setCause(e)
+                        .log("Failed to create rental.");
+
                 throw e;
             }
         }
@@ -106,25 +141,38 @@ public class RentalService {
         Rental rental = rentalRepository.findById(rentalId);
 
         if (rental == null) {
-            throw new IllegalArgumentException("Rental does not exist.");
+            throw validationError(
+                    "RETURN_VALIDATION_FAILED",
+                    "Rental does not exist.",
+                    rentalId,
+                    ownerId);
         }
 
         if (rental.getStatus() != RentalStatus.ACTIVE) {
-            throw new IllegalArgumentException(
-                    "This rental has already been closed.");
+            throw validationError(
+                    "RETURN_VALIDATION_FAILED",
+                    "This rental has already been closed.",
+                    rentalId,
+                    ownerId);
         }
 
         Item item = itemRepository.findById(rental.getItemId());
 
         if (item == null) {
-            throw new IllegalArgumentException(
-                    "The item associated with this rental does not exist.");
+            throw validationError(
+                    "RETURN_VALIDATION_FAILED",
+                    "The item associated with this rental does not exist.",
+                    rentalId,
+                    ownerId);
         }
 
         // Check ownership before changing anything in the database.
         if (item.getOwnerId() != ownerId) {
-            throw new IllegalArgumentException(
-                    "You cannot confirm the return of another owner's item.");
+            throw validationError(
+                    "RETURN_OWNERSHIP_VIOLATION",
+                    "You cannot confirm the return of another owner's item.",
+                    rentalId,
+                    ownerId);
         }
 
         // Close the rental and update the item in one transaction.
@@ -147,8 +195,23 @@ public class RentalService {
 
                 connection.commit();
 
+                LOGGER.atInfo()
+                        .addKeyValue("event", "RETURN_CONFIRMED")
+                        .addKeyValue("rentalId", rentalId)
+                        .addKeyValue("itemId", item.getId())
+                        .addKeyValue("ownerId", ownerId)
+                        .log("Item return confirmed successfully.");
+
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
+
+                LOGGER.atError()
+                        .addKeyValue("event", "RETURN_TRANSACTION_FAILED")
+                        .addKeyValue("rentalId", rentalId)
+                        .addKeyValue("ownerId", ownerId)
+                        .setCause(e)
+                        .log("Failed to confirm item return.");
+
                 throw e;
             }
         }
@@ -160,5 +223,22 @@ public class RentalService {
 
         return rentalRepository
                 .findAllActiveRentalDetailsByOwnerId(ownerId);
+    }
+
+    // Log rejected rental and return operations.
+    private IllegalArgumentException validationError(
+            String event,
+            String message,
+            int recordId,
+            int userId) {
+
+        LOGGER.atWarn()
+                .addKeyValue("event", event)
+                .addKeyValue("recordId", recordId)
+                .addKeyValue("userId", userId)
+                .addKeyValue("reason", message)
+                .log("Rental operation rejected.");
+
+        return new IllegalArgumentException(message);
     }
 }
