@@ -1,7 +1,7 @@
 
-<?xml version="1.0" encoding="UTF-8"?>
 <configuration>
 
+    <!-- Logs displayed in the terminal -->
     <appender name="CONSOLE"
               class="ch.qos.logback.core.ConsoleAppender">
 
@@ -12,6 +12,7 @@
 
     </appender>
 
+    <!-- Logs saved in a file -->
     <appender name="FILE"
               class="ch.qos.logback.core.FileAppender">
 
@@ -25,6 +26,7 @@
 
     </appender>
 
+    <!-- Enable INFO level and higher -->
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>
         <appender-ref ref="FILE"/>
