@@ -56,7 +56,10 @@ public class Main {
                     new RentalRepository(databaseConnection);
 
             ItemService itemService =
-                    new ItemService(itemRepository, rentalRepository);
+        new ItemService(
+                itemRepository,
+                rentalRepository,
+                userRepository);
 
             RentalService rentalService =
                     new RentalService(

@@ -72,10 +72,11 @@ class ConsoleMenuTest {
         RentalRepository rentalRepository =
                 new RentalRepository(databaseConnection);
 
-        itemService = new ItemService(
-                itemRepository,
-                rentalRepository
-        );
+       itemService = new ItemService(
+        itemRepository,
+        rentalRepository,
+        userRepository
+);
     }
 
     @AfterEach

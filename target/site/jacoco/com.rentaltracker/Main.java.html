@@ -56,30 +56,33 @@ import java.util.Scanner;
                     new RentalRepository(databaseConnection);
 
 <span class="fc" id="L58">            ItemService itemService =</span>
-                    new ItemService(itemRepository, rentalRepository);
+        new ItemService(
+                itemRepository,
+                rentalRepository,
+                userRepository);
 
-<span class="fc" id="L61">            RentalService rentalService =</span>
+<span class="fc" id="L64">            RentalService rentalService =</span>
                     new RentalService(
                             databaseConnection,
                             rentalRepository,
                             itemRepository,
                             userRepository);
 
-<span class="fc" id="L68">            System.out.println(</span>
-<span class="fc" id="L69">                    &quot;Welcome, &quot; + authenticatedUser.getUsername() + &quot;!&quot;);</span>
+<span class="fc" id="L71">            System.out.println(</span>
+<span class="fc" id="L72">                    &quot;Welcome, &quot; + authenticatedUser.getUsername() + &quot;!&quot;);</span>
 
-<span class="fc" id="L71">            ConsoleMenu consoleMenu = new ConsoleMenu(</span>
+<span class="fc" id="L74">            ConsoleMenu consoleMenu = new ConsoleMenu(</span>
                     scanner,
                     authenticatedUser,
                     itemService,
                     rentalService);
 
-<span class="fc" id="L77">            consoleMenu.run();</span>
+<span class="fc" id="L80">            consoleMenu.run();</span>
 
-<span class="fc" id="L79">        } catch (Exception e) {</span>
-<span class="fc" id="L80">            System.out.println(&quot;Application error: &quot; + e.getMessage());</span>
-<span class="fc" id="L81">        }</span>
-<span class="fc" id="L82">    }</span>
+<span class="nc" id="L82">        } catch (Exception e) {</span>
+<span class="nc" id="L83">            System.out.println(&quot;Application error: &quot; + e.getMessage());</span>
+<span class="fc" id="L84">        }</span>
+<span class="fc" id="L85">    }</span>
 
     private static User authenticateUser(
             AuthenticationService authenticationService,
@@ -87,69 +90,69 @@ import java.util.Scanner;
 
         while (true) {
 
-<span class="fc" id="L90">            System.out.println(&quot;\n=== Rental tracker ===&quot;);</span>
-<span class="fc" id="L91">            System.out.println(&quot;Do you have an account?&quot;);</span>
-<span class="fc" id="L92">            System.out.println(&quot;1) Log in&quot;);</span>
-<span class="fc" id="L93">            System.out.println(&quot;2) Register&quot;);</span>
-<span class="fc" id="L94">            System.out.println(&quot;3) Exit&quot;);</span>
-<span class="fc" id="L95">            System.out.print(&quot;&gt; &quot;);</span>
+<span class="fc" id="L93">            System.out.println(&quot;\n=== Rental tracker ===&quot;);</span>
+<span class="fc" id="L94">            System.out.println(&quot;Do you have an account?&quot;);</span>
+<span class="fc" id="L95">            System.out.println(&quot;1) Log in&quot;);</span>
+<span class="fc" id="L96">            System.out.println(&quot;2) Register&quot;);</span>
+<span class="fc" id="L97">            System.out.println(&quot;3) Exit&quot;);</span>
+<span class="fc" id="L98">            System.out.print(&quot;&gt; &quot;);</span>
 
-<span class="fc" id="L97">            String choice = scanner.nextLine().trim();</span>
+<span class="fc" id="L100">            String choice = scanner.nextLine().trim();</span>
 
-<span class="pc bpc" id="L99" title="1 of 4 branches missed.">            switch (choice) {</span>
+<span class="pc bpc" id="L102" title="2 of 4 branches missed.">            switch (choice) {</span>
 
                 case &quot;1&quot;:
-<span class="fc" id="L102">                    System.out.print(&quot;Username: &quot;);</span>
-<span class="fc" id="L103">                    String loginUsername = scanner.nextLine().trim();</span>
+<span class="fc" id="L105">                    System.out.print(&quot;Username: &quot;);</span>
+<span class="fc" id="L106">                    String loginUsername = scanner.nextLine().trim();</span>
 
-<span class="fc" id="L105">                    System.out.print(&quot;Password: &quot;);</span>
-<span class="fc" id="L106">                    String loginPassword = scanner.nextLine();</span>
+<span class="fc" id="L108">                    System.out.print(&quot;Password: &quot;);</span>
+<span class="fc" id="L109">                    String loginPassword = scanner.nextLine();</span>
 
-<span class="fc" id="L108">                    User loggedInUser = authenticationService.login(</span>
+<span class="fc" id="L111">                    User loggedInUser = authenticationService.login(</span>
                             loginUsername,
                             loginPassword);
 
-<span class="pc bpc" id="L112" title="1 of 2 branches missed.">                    if (loggedInUser != null) {</span>
-<span class="fc" id="L113">                        return loggedInUser;</span>
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">                    if (loggedInUser != null) {</span>
+<span class="fc" id="L116">                        return loggedInUser;</span>
                     }
 
-<span class="nc" id="L116">                    System.out.println(</span>
+<span class="nc" id="L119">                    System.out.println(</span>
                             &quot;Invalid username or password.&quot;);
-<span class="nc" id="L118">                    break;</span>
+<span class="nc" id="L121">                    break;</span>
 
                 case &quot;2&quot;:
-<span class="fc" id="L121">                    System.out.print(&quot;Choose a username: &quot;);</span>
-<span class="fc" id="L122">                    String username = scanner.nextLine().trim();</span>
+<span class="fc" id="L124">                    System.out.print(&quot;Choose a username: &quot;);</span>
+<span class="fc" id="L125">                    String username = scanner.nextLine().trim();</span>
 
-<span class="fc" id="L124">                    System.out.print(&quot;Choose a password: &quot;);</span>
-<span class="fc" id="L125">                    String password = scanner.nextLine();</span>
+<span class="fc" id="L127">                    System.out.print(&quot;Choose a password: &quot;);</span>
+<span class="fc" id="L128">                    String password = scanner.nextLine();</span>
 
                     try {
-<span class="fc" id="L128">                        User registeredUser =</span>
-<span class="fc" id="L129">                                authenticationService.register(</span>
+<span class="fc" id="L131">                        User registeredUser =</span>
+<span class="fc" id="L132">                                authenticationService.register(</span>
                                         username,
                                         password);
 
-<span class="fc" id="L133">                        System.out.println(</span>
+<span class="fc" id="L136">                        System.out.println(</span>
                                 &quot;Account created successfully!&quot;);
 
-<span class="fc" id="L136">                        return registeredUser;</span>
+<span class="fc" id="L139">                        return registeredUser;</span>
 
-<span class="nc" id="L138">                    } catch (IllegalArgumentException e) {</span>
-<span class="nc" id="L139">                        System.out.println(e.getMessage());</span>
+<span class="nc" id="L141">                    } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L142">                        System.out.println(e.getMessage());</span>
                     }
 
-<span class="nc" id="L142">                    break;</span>
+<span class="nc" id="L145">                    break;</span>
 
                 case &quot;3&quot;:
-<span class="nc" id="L145">                    System.out.println(&quot;Goodbye!&quot;);</span>
-<span class="nc" id="L146">                    return null;</span>
+<span class="nc" id="L148">                    System.out.println(&quot;Goodbye!&quot;);</span>
+<span class="nc" id="L149">                    return null;</span>
 
                 default:
-<span class="fc" id="L149">                    System.out.println(</span>
+<span class="nc" id="L152">                    System.out.println(</span>
                             &quot;Invalid choice. Please choose 1, 2 or 3.&quot;);
             }
-<span class="fc" id="L152">        }</span>
+<span class="nc" id="L155">        }</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

@@ -8,18 +8,22 @@ import com.rentaltracker.domain.Item;
 import com.rentaltracker.domain.ItemStatus;
 import com.rentaltracker.repository.ItemRepository;
 import com.rentaltracker.repository.RentalRepository;
+import com.rentaltracker.repository.UserRepository;
 
 public class ItemService {
 
     private final ItemRepository itemRepository;
     private final RentalRepository rentalRepository;
+    private final UserRepository userRepository;
 
     public ItemService(
             ItemRepository itemRepository,
-            RentalRepository rentalRepository) {
+            RentalRepository rentalRepository,
+            UserRepository userRepository) {
 
         this.itemRepository = itemRepository;
         this.rentalRepository = rentalRepository;
+        this.userRepository = userRepository;
     }
 
     // View items belonging to the logged-in user.
@@ -87,6 +91,10 @@ public class ItemService {
             String name,
             String description,
             double costPerDay) {
+
+        if (userRepository.findById(ownerId) == null) {
+            throw new IllegalArgumentException("User does not exist.");
+        }
 
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Item name is required.");
