@@ -7,11 +7,17 @@ import com.rentaltracker.domain.RentalDetails;
 import com.rentaltracker.service.ItemService;
 import com.rentaltracker.service.RentalService;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Scanner;
 
 public class ConsoleMenu {
+
+    private static final Logger LOGGER =
+            LoggerFactory.getLogger(ConsoleMenu.class);
 
     private final Scanner scanner;
     private final User owner;
@@ -79,11 +85,26 @@ public class ConsoleMenu {
                         break;
 
                     default:
-                        System.out.println("Invalid choice. Please choose 1 to 5.");
+                        LOGGER.atWarn()
+                                .addKeyValue("event", "INVALID_MENU_CHOICE")
+                                .log("User entered an invalid menu choice");
+
+                        System.out.println(
+                                "Invalid choice. Please choose 1 to 5.");
                 }
 
             } catch (SQLException e) {
-                System.out.println("Database error: " + e.getMessage());
+
+                LOGGER.atError()
+                        .addKeyValue("event", "MENU_DATABASE_ERROR")
+                        .addKeyValue(
+                                "userId",
+                                owner != null ? owner.getId() : null)
+                        .setCause(e)
+                        .log("Database error while processing menu action");
+
+                System.out.println(
+                        "Database error: " + e.getMessage());
             }
         }
     }
@@ -112,13 +133,32 @@ public class ConsoleMenu {
                     description,
                     costPerDay);
 
+            LOGGER.atInfo()
+                    .addKeyValue("event", "MENU_ITEM_LISTING_REQUESTED")
+                    .addKeyValue("userId", owner.getId())
+                    .log("User successfully listed an item");
+
             System.out.println("Item listed successfully!");
 
         } catch (NumberFormatException e) {
+
+            LOGGER.atWarn()
+                    .addKeyValue("event", "INVALID_ITEM_COST_INPUT")
+                    .addKeyValue("userId", owner.getId())
+                    .log("User entered an invalid item cost");
+
             System.out.println("Please enter a valid amount.");
 
         } catch (IllegalArgumentException e) {
-            System.out.println("Unable to list item: " + e.getMessage());
+
+            LOGGER.atWarn()
+                    .addKeyValue("event", "ITEM_LISTING_REJECTED")
+                    .addKeyValue("userId", owner.getId())
+                    .addKeyValue("reason", e.getMessage())
+                    .log("Item listing was rejected");
+
+            System.out.println(
+                    "Unable to list item: " + e.getMessage());
         }
     }
 
@@ -130,10 +170,12 @@ public class ConsoleMenu {
 
         while (true) {
 
-            List<Item> items = itemService.getOwnerInventory(owner.getId());
+            List<Item> items =
+                    itemService.getOwnerInventory(owner.getId());
 
             if (items.isEmpty()) {
-                System.out.println("\nYou have not listed any items yet.");
+                System.out.println(
+                        "\nYou have not listed any items yet.");
                 return;
             }
 
@@ -179,7 +221,8 @@ public class ConsoleMenu {
                 return;
             }
 
-            if (choice.equalsIgnoreCase("N") && page < totalPages - 1) {
+            if (choice.equalsIgnoreCase("N")
+                    && page < totalPages - 1) {
                 page++;
                 continue;
             }
@@ -203,6 +246,12 @@ public class ConsoleMenu {
                 }
 
             } catch (NumberFormatException e) {
+
+                LOGGER.atWarn()
+                        .addKeyValue("event", "INVALID_INVENTORY_CHOICE")
+                        .addKeyValue("userId", owner.getId())
+                        .log("User entered an invalid inventory choice");
+
                 System.out.println("Invalid choice.");
             }
         }
@@ -216,7 +265,8 @@ public class ConsoleMenu {
         System.out.println("Name: " + item.getName());
         System.out.println("Description: " + item.getDescription());
         System.out.println("Cost per day: " + item.getCostPerDay());
-        System.out.println("Status: " + item.getStatus().name().toLowerCase());
+        System.out.println(
+                "Status: " + item.getStatus().name().toLowerCase());
         System.out.println("Owner: " + owner.getUsername());
         System.out.println("Listed on: " + item.getCreatedAt());
 
@@ -253,11 +303,21 @@ public class ConsoleMenu {
                 }
 
             } else if (!choice.equals("0")) {
+
                 System.out.println("Invalid choice.");
             }
 
         } catch (IllegalArgumentException e) {
-            System.out.println("Unable to update item: " + e.getMessage());
+
+            LOGGER.atWarn()
+                    .addKeyValue("event", "ITEM_STATUS_UPDATE_REJECTED")
+                    .addKeyValue("userId", owner.getId())
+                    .addKeyValue("itemId", item.getId())
+                    .addKeyValue("reason", e.getMessage())
+                    .log("Item status update was rejected");
+
+            System.out.println(
+                    "Unable to update item: " + e.getMessage());
         }
 
         System.out.println("\nPress Enter to continue.");
@@ -270,10 +330,12 @@ public class ConsoleMenu {
 
         System.out.println("\n=== Browse listings ===");
 
-        List<Item> items = itemService.getAvailableListings(owner.getId());
+        List<Item> items =
+                itemService.getAvailableListings(owner.getId());
 
         if (items.isEmpty()) {
-            System.out.println("There are no available listings from other users.");
+            System.out.println(
+                    "There are no available listings from other users.");
             return;
         }
 
@@ -320,7 +382,8 @@ public class ConsoleMenu {
                 return;
             }
 
-            if (choice.equalsIgnoreCase("N") && page < totalPages - 1) {
+            if (choice.equalsIgnoreCase("N")
+                    && page < totalPages - 1) {
                 page++;
                 continue;
             }
@@ -338,16 +401,20 @@ public class ConsoleMenu {
                     continue;
                 }
 
-                Item selectedItem = items.get(start + selected - 1);
+                Item selectedItem =
+                        items.get(start + selected - 1);
 
                 System.out.println("\n=== Item details ===");
                 System.out.println("Name: " + selectedItem.getName());
-                System.out.println("Description: " + selectedItem.getDescription());
-                System.out.println("Cost per day: " + selectedItem.getCostPerDay());
+                System.out.println(
+                        "Description: " + selectedItem.getDescription());
+                System.out.println(
+                        "Cost per day: " + selectedItem.getCostPerDay());
 
                 System.out.print("\nRental duration in days: ");
 
-                int rentalDays = Integer.parseInt(scanner.nextLine().trim());
+                int rentalDays =
+                        Integer.parseInt(scanner.nextLine().trim());
 
                 rentalService.rentItem(
                         selectedItem.getId(),
@@ -358,10 +425,24 @@ public class ConsoleMenu {
                 return;
 
             } catch (NumberFormatException e) {
+
+                LOGGER.atWarn()
+                        .addKeyValue("event", "INVALID_RENTAL_INPUT")
+                        .addKeyValue("userId", owner.getId())
+                        .log("User entered invalid rental input");
+
                 System.out.println("Please enter a valid number.");
 
             } catch (IllegalArgumentException e) {
-                System.out.println("Unable to rent item: " + e.getMessage());
+
+                LOGGER.atWarn()
+                        .addKeyValue("event", "RENTAL_REQUEST_REJECTED")
+                        .addKeyValue("userId", owner.getId())
+                        .addKeyValue("reason", e.getMessage())
+                        .log("Rental request was rejected");
+
+                System.out.println(
+                        "Unable to rent item: " + e.getMessage());
             }
         }
     }
@@ -422,7 +503,8 @@ public class ConsoleMenu {
                 return;
             }
 
-            if (choice.equalsIgnoreCase("N") && page < totalPages - 1) {
+            if (choice.equalsIgnoreCase("N")
+                    && page < totalPages - 1) {
                 page++;
                 continue;
             }
@@ -440,25 +522,32 @@ public class ConsoleMenu {
                     continue;
                 }
 
-                RentalDetails rental = rentals.get(start + selected - 1);
+                RentalDetails rental =
+                        rentals.get(start + selected - 1);
 
                 System.out.println("\n=== Rental details ===");
                 System.out.println("Item: " + rental.getItemName());
-                System.out.println("Renter: " + rental.getRenterUsername());
-                System.out.println("Start time: " + rental.getStartTime());
+                System.out.println(
+                        "Renter: " + rental.getRenterUsername());
+                System.out.println(
+                        "Start time: " + rental.getStartTime());
                 System.out.println("Due date: " + rental.getDueDate());
                 System.out.println(
                         "Status: " + rental.getStatus().name().toLowerCase());
 
                 System.out.print("\nConfirm this return? (y/n): ");
 
-                String confirmation = scanner.nextLine().trim();
+                String confirmation =
+                        scanner.nextLine().trim();
 
                 if (confirmation.equalsIgnoreCase("y")) {
 
-                    rentalService.returnItem(rental.getRentalId(), owner.getId());
+                    rentalService.returnItem(
+                            rental.getRentalId(),
+                            owner.getId());
 
-                    System.out.println("Return confirmed successfully!");
+                    System.out.println(
+                            "Return confirmed successfully!");
 
                     return;
 
@@ -468,10 +557,24 @@ public class ConsoleMenu {
                 }
 
             } catch (NumberFormatException e) {
+
+                LOGGER.atWarn()
+                        .addKeyValue("event", "INVALID_RETURN_CHOICE")
+                        .addKeyValue("userId", owner.getId())
+                        .log("User entered an invalid return choice");
+
                 System.out.println("Please enter a valid number.");
 
             } catch (IllegalArgumentException e) {
-                System.out.println("Unable to confirm return: " + e.getMessage());
+
+                LOGGER.atWarn()
+                        .addKeyValue("event", "RETURN_REQUEST_REJECTED")
+                        .addKeyValue("userId", owner.getId())
+                        .addKeyValue("reason", e.getMessage())
+                        .log("Return request was rejected");
+
+                System.out.println(
+                        "Unable to confirm return: " + e.getMessage());
             }
         }
     }
