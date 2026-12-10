@@ -12,9 +12,15 @@ import com.rentaltracker.service.ItemService;
 import com.rentaltracker.service.RentalService;
 import com.rentaltracker.transport.ConsoleMenu;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.Scanner;
 
 public class Main {
+
+    private static final Logger LOGGER =
+            LoggerFactory.getLogger(Main.class);
 
     public static void main(String[] args) {
 
@@ -29,6 +35,10 @@ public class Main {
     static void startApplication(
             DatabaseConnection databaseConnection,
             Scanner scanner) {
+
+        LOGGER.atInfo()
+                .addKeyValue("event", "APPLICATION_STARTED")
+                .log("Rental tracker application started");
 
         try {
             databaseConnection.initializeDatabase();
@@ -56,10 +66,10 @@ public class Main {
                     new RentalRepository(databaseConnection);
 
             ItemService itemService =
-        new ItemService(
-                itemRepository,
-                rentalRepository,
-                userRepository);
+                    new ItemService(
+                            itemRepository,
+                            rentalRepository,
+                            userRepository);
 
             RentalService rentalService =
                     new RentalService(
@@ -80,7 +90,20 @@ public class Main {
             consoleMenu.run();
 
         } catch (Exception e) {
-            System.out.println("Application error: " + e.getMessage());
+
+            LOGGER.atError()
+                    .addKeyValue("event", "APPLICATION_ERROR")
+                    .setCause(e)
+                    .log("An application error occurred");
+
+            System.out.println(
+                    "Application error: " + e.getMessage());
+
+        } finally {
+
+            LOGGER.atInfo()
+                    .addKeyValue("event", "APPLICATION_STOPPED")
+                    .log("Rental tracker application stopped");
         }
     }
 
@@ -150,7 +173,8 @@ public class Main {
 
                 default:
                     System.out.println(
-                            "Invalid choice. Please choose 1, 2 or 3.");
+                            "Invalid choice. 
+                            Please choose 1, 2 or 3.");
             }
         }
     }
