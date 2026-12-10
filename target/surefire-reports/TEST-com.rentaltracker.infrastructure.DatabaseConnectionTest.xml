@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.rentaltracker.infrastructure.DatabaseConnectionTest" time="1.549" tests="2" errors="0" skipped="0" failures="0">
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.rentaltracker.infrastructure.DatabaseConnectionTest" time="1.474" tests="2" errors="0" skipped="0" failures="0">
   <properties>
     <property name="java.specification.version" value="21"/>
     <property name="sun.jnu.encoding" value="UTF-8"/>
@@ -12,7 +12,7 @@
     <property name="java.vm.specification.version" value="21"/>
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
     <property name="sun.boot.library.path" value="/usr/lib/jvm/java-21-openjdk-amd64/lib"/>
-    <property name="sun.java.command" value="/mnt/c/Users/admin/OneDrive/Documents/Ubuntu Recovery Backup - October 2026-20261113T063527Z-1-001/Ubuntu Recovery Backup - October 2026/Kood-Module1/Owner/multi-user-rental-tracker/target/surefire/surefirebooter-20261210134839676_3.jar /mnt/c/Users/admin/OneDrive/Documents/Ubuntu Recovery Backup - October 2026-20261113T063527Z-1-001/Ubuntu Recovery Backup - October 2026/Kood-Module1/Owner/multi-user-rental-tracker/target/surefire 2026-12-10T13-48-39_413-jvmRun1 surefire-20261210134839676_1tmp surefire_0-20261210134839676_2tmp"/>
+    <property name="sun.java.command" value="/mnt/c/Users/admin/OneDrive/Documents/Ubuntu Recovery Backup - October 2026-20261113T063527Z-1-001/Ubuntu Recovery Backup - October 2026/Kood-Module1/Owner/multi-user-rental-tracker/target/surefire/surefirebooter-20261210135251095_3.jar /mnt/c/Users/admin/OneDrive/Documents/Ubuntu Recovery Backup - October 2026-20261113T063527Z-1-001/Ubuntu Recovery Backup - October 2026/Kood-Module1/Owner/multi-user-rental-tracker/target/surefire 2026-12-10T13-52-50_794-jvmRun1 surefire-20261210135251095_1tmp surefire_0-20261210135251095_2tmp"/>
     <property name="jdk.debug" value="release"/>
     <property name="surefire.test.class.path" value="/mnt/c/Users/admin/OneDrive/Documents/Ubuntu Recovery Backup - October 2026-20261113T063527Z-1-001/Ubuntu Recovery Backup - October 2026/Kood-Module1/Owner/multi-user-rental-tracker/target/test-classes:/mnt/c/Users/admin/OneDrive/Documents/Ubuntu Recovery Backup - October 2026-20261113T063527Z-1-001/Ubuntu Recovery Backup - October 2026/Kood-Module1/Owner/multi-user-rental-tracker/target/classes:/home/george/.m2/repository/org/xerial/sqlite-jdbc/3.50.3.0/sqlite-jdbc-3.50.3.0.jar:/home/george/.m2/repository/org/junit/jupiter/junit-jupiter/5.13.4/junit-jupiter-5.13.4.jar:/home/george/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.13.4/junit-jupiter-api-5.13.4.jar:/home/george/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/home/george/.m2/repository/org/junit/platform/junit-platform-commons/1.13.4/junit-platform-commons-1.13.4.jar:/home/george/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/home/george/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.13.4/junit-jupiter-params-5.13.4.jar:/home/george/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.13.4/junit-jupiter-engine-5.13.4.jar:/home/george/.m2/repository/org/junit/platform/junit-platform-engine/1.13.4/junit-platform-engine-1.13.4.jar:/home/george/.m2/repository/com/password4j/password4j/1.8.4/password4j-1.8.4.jar:/home/george/.m2/repository/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar:/home/george/.m2/repository/ch/qos/logback/logback-classic/1.5.21/logback-classic-1.5.21.jar:/home/george/.m2/repository/ch/qos/logback/logback-core/1.5.21/logback-core-1.5.21.jar:/home/george/.m2/repository/net/logstash/logback/logstash-logback-encoder/8.1/logstash-logback-encoder-8.1.jar:/home/george/.m2/repository/com/fasterxml/jackson/core/jackson-databind/2.18.3/jackson-databind-2.18.3.jar:/home/george/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.18.3/jackson-annotations-2.18.3.jar:/home/george/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.18.3/jackson-core-2.18.3.jar:"/>
     <property name="sun.cpu.endian" value="little"/>
@@ -27,7 +27,7 @@
     <property name="line.separator" value="&#10;"/>
     <property name="java.specification.name" value="Java Platform API Specification"/>
     <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
-    <property name="surefire.real.class.path" value="/mnt/c/Users/admin/OneDrive/Documents/Ubuntu Recovery Backup - October 2026-20261113T063527Z-1-001/Ubuntu Recovery Backup - October 2026/Kood-Module1/Owner/multi-user-rental-tracker/target/surefire/surefirebooter-20261210134839676_3.jar"/>
+    <property name="surefire.real.class.path" value="/mnt/c/Users/admin/OneDrive/Documents/Ubuntu Recovery Backup - October 2026-20261113T063527Z-1-001/Ubuntu Recovery Backup - October 2026/Kood-Module1/Owner/multi-user-rental-tracker/target/surefire/surefirebooter-20261210135251095_3.jar"/>
     <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
     <property name="java.runtime.version" value="21.0.13.1+2-1-24.04.1-Ubuntu"/>
     <property name="user.name" value="george"/>
@@ -53,16 +53,16 @@
     <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
     <property name="java.class.version" value="65.0"/>
   </properties>
-  <testcase name="shouldConnectSuccessfullyAndEnableForeignKeys" classname="com.rentaltracker.infrastructure.DatabaseConnectionTest" time="1.523">
-    <system-out><![CDATA[13:48:44,254 |-INFO in ch.qos.logback.classic.LoggerContext[default] - This is logback-classic version 1.5.21
-13:48:44,267 |-INFO in ch.qos.logback.classic.util.ContextInitializer@13e9f2e2 - No custom configurators were discovered as a service.
-13:48:44,267 |-INFO in ch.qos.logback.classic.util.ContextInitializer@13e9f2e2 - Trying to configure with ch.qos.logback.classic.util.DefaultJoranConfigurator
-13:48:44,275 |-INFO in ch.qos.logback.classic.util.ContextInitializer@13e9f2e2 - Constructed configurator of type class ch.qos.logback.classic.util.DefaultJoranConfigurator
-13:48:44,290 |-INFO in ch.qos.logback.classic.LoggerContext[default] - Could NOT find resource [logback-test.xml]
-13:48:44,300 |-INFO in ch.qos.logback.classic.LoggerContext[default] - Found resource [logback.xml] at [file:/mnt/c/Users/admin/OneDrive/Documents/Ubuntu%20Recovery%20Backup%20-%20October%202026-20261113T063527Z-1-001/Ubuntu%20Recovery%20Backup%20-%20October%202026/Kood-Module1/Owner/multi-user-rental-tracker/target/classes/logback.xml]
-13:48:44,547 |-ERROR in ch.qos.logback.core.joran.event.SaxEventRecorder@673bb956 - XML_PARSING - Parsing fatal error on line 2 and column 6
-13:48:44,547 |-ERROR in ch.qos.logback.core.joran.event.SaxEventRecorder@673bb956 - org.xml.sax.SAXParseException; systemId: file:/mnt/c/Users/admin/OneDrive/Documents/Ubuntu%20Recovery%20Backup%20-%20October%202026-20261113T063527Z-1-001/Ubuntu%20Recovery%20Backup%20-%20October%202026/Kood-Module1/Owner/multi-user-rental-tracker/target/classes/logback.xml; lineNumber: 2; columnNumber: 6; The processing instruction target matching "[xX][mM][lL]" is not allowed.
-13:48:44,576 |-INFO in ch.qos.logback.classic.util.ContextInitializer@13e9f2e2 - ch.qos.logback.classic.util.DefaultJoranConfigurator.configure() call lasted 290 milliseconds. ExecutionStatus=DO_NOT_INVOKE_NEXT_IF_ANY
+  <testcase name="shouldConnectSuccessfullyAndEnableForeignKeys" classname="com.rentaltracker.infrastructure.DatabaseConnectionTest" time="1.448">
+    <system-out><![CDATA[13:52:55,522 |-INFO in ch.qos.logback.classic.LoggerContext[default] - This is logback-classic version 1.5.21
+13:52:55,532 |-INFO in ch.qos.logback.classic.util.ContextInitializer@13e9f2e2 - No custom configurators were discovered as a service.
+13:52:55,533 |-INFO in ch.qos.logback.classic.util.ContextInitializer@13e9f2e2 - Trying to configure with ch.qos.logback.classic.util.DefaultJoranConfigurator
+13:52:55,541 |-INFO in ch.qos.logback.classic.util.ContextInitializer@13e9f2e2 - Constructed configurator of type class ch.qos.logback.classic.util.DefaultJoranConfigurator
+13:52:55,555 |-INFO in ch.qos.logback.classic.LoggerContext[default] - Could NOT find resource [logback-test.xml]
+13:52:55,572 |-INFO in ch.qos.logback.classic.LoggerContext[default] - Found resource [logback.xml] at [file:/mnt/c/Users/admin/OneDrive/Documents/Ubuntu%20Recovery%20Backup%20-%20October%202026-20261113T063527Z-1-001/Ubuntu%20Recovery%20Backup%20-%20October%202026/Kood-Module1/Owner/multi-user-rental-tracker/target/classes/logback.xml]
+13:52:55,762 |-ERROR in ch.qos.logback.core.joran.event.SaxEventRecorder@673bb956 - XML_PARSING - Parsing fatal error on line 2 and column 6
+13:52:55,762 |-ERROR in ch.qos.logback.core.joran.event.SaxEventRecorder@673bb956 - org.xml.sax.SAXParseException; systemId: file:/mnt/c/Users/admin/OneDrive/Documents/Ubuntu%20Recovery%20Backup%20-%20October%202026-20261113T063527Z-1-001/Ubuntu%20Recovery%20Backup%20-%20October%202026/Kood-Module1/Owner/multi-user-rental-tracker/target/classes/logback.xml; lineNumber: 2; columnNumber: 6; The processing instruction target matching "[xX][mM][lL]" is not allowed.
+13:52:55,791 |-INFO in ch.qos.logback.classic.util.ContextInitializer@13e9f2e2 - ch.qos.logback.classic.util.DefaultJoranConfigurator.configure() call lasted 237 milliseconds. ExecutionStatus=DO_NOT_INVOKE_NEXT_IF_ANY
 
 ]]></system-out>
     <system-err><![CDATA[ch.qos.logback.core.joran.spi.JoranException: Problem parsing XML document. See previously reported errors.
@@ -169,5 +169,5 @@ Caused by: org.xml.sax.SAXParseException; systemId: file:/mnt/c/Users/admin/OneD
 	... 94 more
 ]]></system-err>
   </testcase>
-  <testcase name="shouldThrowDatabaseConnectionExceptionWhenConnectionFails" classname="com.rentaltracker.infrastructure.DatabaseConnectionTest" time="0.017"/>
+  <testcase name="shouldThrowDatabaseConnectionExceptionWhenConnectionFails" classname="com.rentaltracker.infrastructure.DatabaseConnectionTest" time="0.021"/>
 </testsuite>

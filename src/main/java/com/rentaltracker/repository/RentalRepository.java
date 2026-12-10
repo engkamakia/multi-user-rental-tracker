@@ -10,6 +10,9 @@ import com.rentaltracker.exception.DatabaseConstraintException;
 import com.rentaltracker.exception.DatabaseOperationException;
 import com.rentaltracker.exception.RecordNotFoundException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -23,6 +26,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class RentalRepository {
+
+    private static final Logger LOGGER =
+            LoggerFactory.getLogger(RentalRepository.class);
 
     private final DatabaseConnection databaseConnection;
 
@@ -58,6 +64,12 @@ public class RentalRepository {
 
         } catch (SQLException e) {
 
+            logDatabaseError(
+                    "RENTAL_SAVE_FAILED",
+                    e,
+                    rental.getItemId(),
+                    rental.getRenterId());
+
             if (e.getErrorCode() == 19) {
                 throw new DatabaseConstraintException(
                         "Cannot save rental because the item or renter does not exist, or a database constraint was violated.",
@@ -68,6 +80,12 @@ public class RentalRepository {
                     "Failed to save rental.",
                     e);
         }
+
+        LOGGER.atError()
+                .addKeyValue("event", "RENTAL_SAVE_FAILED")
+                .addKeyValue("itemId", rental.getItemId())
+                .addKeyValue("renterId", rental.getRenterId())
+                .log("No generated rental ID was returned.");
 
         throw new DatabaseOperationException(
                 "Failed to save rental: no ID was generated.",
@@ -99,7 +117,23 @@ public class RentalRepository {
                     return resultSet.getInt(1);
                 }
             }
+
+        } catch (SQLException e) {
+
+            logDatabaseError(
+                    "RENTAL_SAVE_TRANSACTION_FAILED",
+                    e,
+                    rental.getItemId(),
+                    rental.getRenterId());
+
+            throw e;
         }
+
+        LOGGER.atError()
+                .addKeyValue("event", "RENTAL_SAVE_FAILED")
+                .addKeyValue("itemId", rental.getItemId())
+                .addKeyValue("renterId", rental.getRenterId())
+                .log("No generated rental ID was returned.");
 
         throw new SQLException("Failed to save rental: no ID was generated.");
     }
@@ -180,6 +214,13 @@ public class RentalRepository {
             }
 
         } catch (SQLException e) {
+
+            LOGGER.atError()
+                    .addKeyValue("event", "RENTAL_FIND_BY_ID_FAILED")
+                    .addKeyValue("rentalId", id)
+                    .setCause(e)
+                    .log("Failed to retrieve rental.");
+
             throw new DatabaseOperationException(
                     "Failed to find rental by ID.",
                     e);
@@ -266,6 +307,13 @@ public class RentalRepository {
             }
 
         } catch (SQLException e) {
+
+            LOGGER.atError()
+                    .addKeyValue("event", "ACTIVE_RENTAL_FIND_FAILED")
+                    .addKeyValue("itemId", itemId)
+                    .setCause(e)
+                    .log("Failed to retrieve active rental.");
+
             throw new DatabaseOperationException(
                     "Failed to find active rental by item ID.",
                     e);
@@ -298,6 +346,13 @@ public class RentalRepository {
             }
 
         } catch (SQLException e) {
+
+            LOGGER.atError()
+                    .addKeyValue("event", "RENTAL_CLOSE_FAILED")
+                    .addKeyValue("rentalId", rentalId)
+                    .setCause(e)
+                    .log("Failed to close rental.");
+
             throw new DatabaseOperationException(
                     "Failed to close rental.",
                     e);
@@ -325,6 +380,16 @@ public class RentalRepository {
                 throw new RecordNotFoundException(
                         "Active rental not found with ID: " + rentalId);
             }
+
+        } catch (SQLException e) {
+
+            LOGGER.atError()
+                    .addKeyValue("event", "RENTAL_CLOSE_TRANSACTION_FAILED")
+                    .addKeyValue("rentalId", rentalId)
+                    .setCause(e)
+                    .log("Failed to close rental inside transaction.");
+
+            throw e;
         }
     }
 
@@ -416,6 +481,13 @@ public class RentalRepository {
             }
 
         } catch (SQLException e) {
+
+            LOGGER.atError()
+                    .addKeyValue("event", "ACTIVE_RENTALS_BY_OWNER_FAILED")
+                    .addKeyValue("ownerId", ownerId)
+                    .setCause(e)
+                    .log("Failed to retrieve active rentals for owner.");
+
             throw new DatabaseOperationException(
                     "Failed to find active rentals by owner ID.",
                     e);
@@ -502,11 +574,32 @@ public class RentalRepository {
             }
 
         } catch (SQLException e) {
+
+            LOGGER.atError()
+                    .addKeyValue("event", "RENTAL_DETAILS_QUERY_FAILED")
+                    .addKeyValue("ownerId", ownerId)
+                    .setCause(e)
+                    .log("Failed to retrieve rental details.");
+
             throw new DatabaseOperationException(
                     "Failed to find rental details by owner ID.",
                     e);
         }
 
         return rentalDetailsList;
+    }
+
+    private void logDatabaseError(
+            String event,
+            SQLException exception,
+            int itemId,
+            int renterId) {
+
+        LOGGER.atError()
+                .addKeyValue("event", event)
+                .addKeyValue("itemId", itemId)
+                .addKeyValue("renterId", renterId)
+                .setCause(exception)
+                .log("Rental repository database operation failed.");
     }
 }
