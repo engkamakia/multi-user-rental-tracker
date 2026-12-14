@@ -24,6 +24,11 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import org.slf4j.LoggerFactory;
+
 class RentalServiceTest {
 
     @TempDir
@@ -273,4 +278,79 @@ class RentalServiceTest {
 
         assertEquals(2, rentals.size());
     }
+
+    @Test
+void shouldLogSuccessfulRentalCreation() throws Exception {
+
+    Logger logger = (Logger) LoggerFactory.getLogger(
+            RentalService.class
+    );
+
+    ListAppender<ILoggingEvent> listAppender =
+            new ListAppender<>();
+
+    listAppender.start();
+    logger.addAppender(listAppender);
+
+    try {
+        int itemId = createItem(
+                "Bicycle",
+                ItemStatus.AVAILABLE
+        );
+
+        int rentalId = rentalService.rentItem(
+                itemId,
+                renterId,
+                3
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("event")
+                                                        && pair.value.equals("RENTAL_CREATED")
+                                        )
+                        )
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("rentalId")
+                                                        && pair.value.equals(rentalId)
+                                        )
+                        )
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("itemId")
+                                                        && pair.value.equals(itemId)
+                                        )
+                        )
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("renterId")
+                                                        && pair.value.equals(renterId)
+                                        )
+                        )
+        );
+
+    } finally {
+        logger.detachAppender(listAppender);
+        listAppender.stop();
+    }
+}
 }
