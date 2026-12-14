@@ -1,0 +1,582 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConsoleMenu.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">com.rentaltracker.transport</a> &gt; <span class="el_source">ConsoleMenu.java</span></div><h1>ConsoleMenu.java</h1><pre class="source lang-java linenums">
+package com.rentaltracker.transport;
+
+import com.rentaltracker.domain.User;
+import com.rentaltracker.domain.Item;
+import com.rentaltracker.domain.RentalDetails;
+import com.rentaltracker.service.ItemService;
+import com.rentaltracker.service.RentalService;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Scanner;
+
+public class ConsoleMenu {
+
+<span class="fc" id="L19">    private static final Logger LOGGER =</span>
+<span class="fc" id="L20">            LoggerFactory.getLogger(ConsoleMenu.class);</span>
+
+    private final Scanner scanner;
+    private final User owner;
+    private final ItemService itemService;
+    private final RentalService rentalService;
+
+    private static final int PAGE_SIZE = 5;
+
+    public ConsoleMenu(
+            Scanner scanner,
+            User owner,
+            ItemService itemService,
+<span class="fc" id="L33">            RentalService rentalService) {</span>
+
+<span class="fc" id="L35">        this.scanner = scanner;</span>
+<span class="fc" id="L36">        this.owner = owner;</span>
+<span class="fc" id="L37">        this.itemService = itemService;</span>
+<span class="fc" id="L38">        this.rentalService = rentalService;</span>
+<span class="fc" id="L39">    }</span>
+
+    // Main menu
+
+    public void showMainMenu() {
+<span class="fc" id="L44">        System.out.println(&quot;\n=== Rental tracker ===&quot;);</span>
+<span class="fc" id="L45">        System.out.println(&quot;1) List an item&quot;);</span>
+<span class="fc" id="L46">        System.out.println(&quot;2) View my inventory&quot;);</span>
+<span class="fc" id="L47">        System.out.println(&quot;3) Browse listings&quot;);</span>
+<span class="fc" id="L48">        System.out.println(&quot;4) Confirm a return&quot;);</span>
+<span class="fc" id="L49">        System.out.println(&quot;5) Exit&quot;);</span>
+<span class="fc" id="L50">        System.out.print(&quot;&gt; &quot;);</span>
+<span class="fc" id="L51">    }</span>
+
+    public void run() {
+
+<span class="fc" id="L55">        boolean running = true;</span>
+
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        while (running) {</span>
+
+<span class="fc" id="L59">            showMainMenu();</span>
+
+<span class="fc" id="L61">            String choice = scanner.nextLine().trim();</span>
+
+            try {
+<span class="fc bfc" id="L64" title="All 6 branches covered.">                switch (choice) {</span>
+
+                    case &quot;1&quot;:
+<span class="fc" id="L67">                        listItem();</span>
+<span class="fc" id="L68">                        break;</span>
+
+                    case &quot;2&quot;:
+<span class="fc" id="L71">                        viewInventory();</span>
+<span class="fc" id="L72">                        break;</span>
+
+                    case &quot;3&quot;:
+<span class="fc" id="L75">                        browseListings();</span>
+<span class="fc" id="L76">                        break;</span>
+
+                    case &quot;4&quot;:
+<span class="fc" id="L79">                        confirmReturn();</span>
+<span class="fc" id="L80">                        break;</span>
+
+                    case &quot;5&quot;:
+<span class="fc" id="L83">                        running = false;</span>
+<span class="fc" id="L84">                        System.out.println(&quot;Goodbye!&quot;);</span>
+<span class="fc" id="L85">                        break;</span>
+
+                    default:
+<span class="fc" id="L88">                        LOGGER.atWarn()</span>
+<span class="fc" id="L89">                                .addKeyValue(&quot;event&quot;, &quot;INVALID_MENU_CHOICE&quot;)</span>
+<span class="fc" id="L90">                                .log(&quot;User entered an invalid menu choice&quot;);</span>
+
+<span class="fc" id="L92">                        System.out.println(</span>
+                                &quot;Invalid choice. Please choose 1 to 5.&quot;);
+                }
+
+<span class="nc" id="L96">            } catch (SQLException e) {</span>
+
+<span class="nc" id="L98">                LOGGER.atError()</span>
+<span class="nc" id="L99">                        .addKeyValue(&quot;event&quot;, &quot;MENU_DATABASE_ERROR&quot;)</span>
+<span class="nc" id="L100">                        .addKeyValue(</span>
+                                &quot;userId&quot;,
+<span class="nc bnc" id="L102" title="All 2 branches missed.">                                owner != null ? owner.getId() : null)</span>
+<span class="nc" id="L103">                        .setCause(e)</span>
+<span class="nc" id="L104">                        .log(&quot;Database error while processing menu action&quot;);</span>
+
+<span class="nc" id="L106">                System.out.println(</span>
+<span class="nc" id="L107">                        &quot;Database error: &quot; + e.getMessage());</span>
+<span class="fc" id="L108">            }</span>
+<span class="fc" id="L109">        }</span>
+<span class="fc" id="L110">    }</span>
+
+    // List an item
+
+    private void listItem() {
+
+<span class="fc" id="L116">        System.out.println(&quot;\n=== List an item ===&quot;);</span>
+
+<span class="fc" id="L118">        System.out.print(&quot;Item name: &quot;);</span>
+<span class="fc" id="L119">        String name = scanner.nextLine().trim();</span>
+
+<span class="fc" id="L121">        System.out.print(&quot;Description: &quot;);</span>
+<span class="fc" id="L122">        String description = scanner.nextLine().trim();</span>
+
+<span class="fc" id="L124">        System.out.print(&quot;Cost per day: &quot;);</span>
+<span class="fc" id="L125">        String costInput = scanner.nextLine().trim();</span>
+
+        try {
+<span class="fc" id="L128">            double costPerDay = Double.parseDouble(costInput);</span>
+
+<span class="fc" id="L130">            itemService.createItem(</span>
+<span class="fc" id="L131">                    owner.getId(),</span>
+                    name,
+                    description,
+                    costPerDay);
+
+<span class="fc" id="L136">            LOGGER.atInfo()</span>
+<span class="fc" id="L137">                    .addKeyValue(&quot;event&quot;, &quot;MENU_ITEM_LISTING_REQUESTED&quot;)</span>
+<span class="fc" id="L138">                    .addKeyValue(&quot;userId&quot;, owner.getId())</span>
+<span class="fc" id="L139">                    .log(&quot;User successfully listed an item&quot;);</span>
+
+<span class="fc" id="L141">            System.out.println(&quot;Item listed successfully!&quot;);</span>
+
+<span class="fc" id="L143">        } catch (NumberFormatException e) {</span>
+
+<span class="fc" id="L145">            LOGGER.atWarn()</span>
+<span class="fc" id="L146">                    .addKeyValue(&quot;event&quot;, &quot;INVALID_ITEM_COST_INPUT&quot;)</span>
+<span class="fc" id="L147">                    .addKeyValue(&quot;userId&quot;, owner.getId())</span>
+<span class="fc" id="L148">                    .log(&quot;User entered an invalid item cost&quot;);</span>
+
+<span class="fc" id="L150">            System.out.println(&quot;Please enter a valid amount.&quot;);</span>
+
+<span class="fc" id="L152">        } catch (IllegalArgumentException e) {</span>
+
+<span class="fc" id="L154">            LOGGER.atWarn()</span>
+<span class="fc" id="L155">                    .addKeyValue(&quot;event&quot;, &quot;ITEM_LISTING_REJECTED&quot;)</span>
+<span class="fc" id="L156">                    .addKeyValue(&quot;userId&quot;, owner.getId())</span>
+<span class="fc" id="L157">                    .addKeyValue(&quot;reason&quot;, e.getMessage())</span>
+<span class="fc" id="L158">                    .log(&quot;Item listing was rejected&quot;);</span>
+
+<span class="fc" id="L160">            System.out.println(</span>
+<span class="fc" id="L161">                    &quot;Unable to list item: &quot; + e.getMessage());</span>
+<span class="fc" id="L162">        }</span>
+<span class="fc" id="L163">    }</span>
+
+    // View personal inventory
+
+    private void viewInventory() throws SQLException {
+
+<span class="fc" id="L169">        int page = 0;</span>
+
+        while (true) {
+
+<span class="fc" id="L173">            List&lt;Item&gt; items =</span>
+<span class="fc" id="L174">                    itemService.getOwnerInventory(owner.getId());</span>
+
+<span class="fc bfc" id="L176" title="All 2 branches covered.">            if (items.isEmpty()) {</span>
+<span class="fc" id="L177">                System.out.println(</span>
+                        &quot;\nYou have not listed any items yet.&quot;);
+<span class="fc" id="L179">                return;</span>
+            }
+
+<span class="fc" id="L182">            int totalPages = (int) Math.ceil(</span>
+<span class="fc" id="L183">                    (double) items.size() / PAGE_SIZE);</span>
+
+<span class="pc bpc" id="L185" title="1 of 2 branches missed.">            if (page &gt;= totalPages) {</span>
+<span class="nc" id="L186">                page = totalPages - 1;</span>
+            }
+
+<span class="fc" id="L189">            int start = page * PAGE_SIZE;</span>
+<span class="fc" id="L190">            int end = Math.min(start + PAGE_SIZE, items.size());</span>
+
+<span class="fc" id="L192">            System.out.println(&quot;\n=== My inventory ===&quot;);</span>
+<span class="fc" id="L193">            System.out.println(&quot;Page &quot; + (page + 1) + &quot; of &quot; + totalPages);</span>
+
+<span class="fc bfc" id="L195" title="All 2 branches covered.">            for (int i = start; i &lt; end; i++) {</span>
+
+<span class="fc" id="L197">                Item item = items.get(i);</span>
+
+<span class="fc" id="L199">                System.out.println(</span>
+                        (i - start + 1) + &quot;) &quot;
+<span class="fc" id="L201">                                + item.getName()</span>
+                                + &quot; - &quot;
+<span class="fc" id="L203">                                + item.getStatus().name().toLowerCase());</span>
+            }
+
+<span class="fc" id="L206">            System.out.println(&quot;0) Back to menu&quot;);</span>
+
+<span class="fc bfc" id="L208" title="All 2 branches covered.">            if (page &gt; 0) {</span>
+<span class="fc" id="L209">                System.out.println(&quot;P) Previous page&quot;);</span>
+            }
+
+<span class="fc bfc" id="L212" title="All 2 branches covered.">            if (page &lt; totalPages - 1) {</span>
+<span class="fc" id="L213">                System.out.println(&quot;N) Next page&quot;);</span>
+            }
+
+<span class="fc" id="L216">            System.out.print(&quot;&gt; &quot;);</span>
+
+<span class="fc" id="L218">            String choice = scanner.nextLine().trim();</span>
+
+<span class="fc bfc" id="L220" title="All 2 branches covered.">            if (choice.equals(&quot;0&quot;)) {</span>
+<span class="fc" id="L221">                return;</span>
+            }
+
+<span class="pc bpc" id="L224" title="1 of 4 branches missed.">            if (choice.equalsIgnoreCase(&quot;N&quot;)</span>
+                    &amp;&amp; page &lt; totalPages - 1) {
+<span class="fc" id="L226">                page++;</span>
+<span class="fc" id="L227">                continue;</span>
+            }
+
+<span class="pc bpc" id="L230" title="3 of 4 branches missed.">            if (choice.equalsIgnoreCase(&quot;P&quot;) &amp;&amp; page &gt; 0) {</span>
+<span class="nc" id="L231">                page--;</span>
+<span class="nc" id="L232">                continue;</span>
+            }
+
+            try {
+<span class="fc" id="L236">                int selected = Integer.parseInt(choice);</span>
+
+<span class="pc bpc" id="L238" title="2 of 4 branches missed.">                if (selected &gt;= 1 &amp;&amp; selected &lt;= end - start) {</span>
+
+<span class="fc" id="L240">                    Item item = items.get(start + selected - 1);</span>
+
+<span class="fc" id="L242">                    showItemDetails(item);</span>
+
+<span class="fc" id="L244">                } else {</span>
+<span class="nc" id="L245">                    System.out.println(&quot;Invalid item number.&quot;);</span>
+                }
+
+<span class="nc" id="L248">            } catch (NumberFormatException e) {</span>
+
+<span class="nc" id="L250">                LOGGER.atWarn()</span>
+<span class="nc" id="L251">                        .addKeyValue(&quot;event&quot;, &quot;INVALID_INVENTORY_CHOICE&quot;)</span>
+<span class="nc" id="L252">                        .addKeyValue(&quot;userId&quot;, owner.getId())</span>
+<span class="nc" id="L253">                        .log(&quot;User entered an invalid inventory choice&quot;);</span>
+
+<span class="nc" id="L255">                System.out.println(&quot;Invalid choice.&quot;);</span>
+<span class="fc" id="L256">            }</span>
+<span class="fc" id="L257">        }</span>
+    }
+
+    // Item details, delisting and relisting
+
+    private void showItemDetails(Item item) {
+
+<span class="fc" id="L264">        System.out.println(&quot;\n=== Item details ===&quot;);</span>
+<span class="fc" id="L265">        System.out.println(&quot;Name: &quot; + item.getName());</span>
+<span class="fc" id="L266">        System.out.println(&quot;Description: &quot; + item.getDescription());</span>
+<span class="fc" id="L267">        System.out.println(&quot;Cost per day: &quot; + item.getCostPerDay());</span>
+<span class="fc" id="L268">        System.out.println(</span>
+<span class="fc" id="L269">                &quot;Status: &quot; + item.getStatus().name().toLowerCase());</span>
+<span class="fc" id="L270">        System.out.println(&quot;Owner: &quot; + owner.getUsername());</span>
+<span class="fc" id="L271">        System.out.println(&quot;Listed on: &quot; + item.getCreatedAt());</span>
+
+<span class="fc bfc" id="L273" title="All 2 branches covered.">        if (item.getStatus().name().equals(&quot;UNLISTED&quot;)) {</span>
+<span class="fc" id="L274">            System.out.println(&quot;\n1) Relist item&quot;);</span>
+        } else {
+<span class="fc" id="L276">            System.out.println(&quot;\n1) Delist item&quot;);</span>
+        }
+
+<span class="fc" id="L279">        System.out.println(&quot;0) Back&quot;);</span>
+<span class="fc" id="L280">        System.out.print(&quot;&gt; &quot;);</span>
+
+<span class="fc" id="L282">        String choice = scanner.nextLine().trim();</span>
+
+        try {
+
+<span class="fc bfc" id="L286" title="All 2 branches covered.">            if (choice.equals(&quot;1&quot;)) {</span>
+
+<span class="fc bfc" id="L288" title="All 2 branches covered.">                if (item.getStatus().name().equals(&quot;UNLISTED&quot;)) {</span>
+
+<span class="fc" id="L290">                    itemService.relistItem(</span>
+<span class="fc" id="L291">                            item.getId(),</span>
+<span class="fc" id="L292">                            owner.getId());</span>
+
+<span class="fc" id="L294">                    System.out.println(&quot;Item relisted successfully!&quot;);</span>
+
+                } else {
+
+<span class="fc" id="L298">                    itemService.delistItem(</span>
+<span class="fc" id="L299">                            item.getId(),</span>
+<span class="fc" id="L300">                            owner.getId());</span>
+
+<span class="fc" id="L302">                    System.out.println(&quot;Item delisted successfully!&quot;);</span>
+                }
+
+<span class="pc bpc" id="L305" title="1 of 2 branches missed.">            } else if (!choice.equals(&quot;0&quot;)) {</span>
+
+<span class="nc" id="L307">                System.out.println(&quot;Invalid choice.&quot;);</span>
+            }
+
+<span class="nc" id="L310">        } catch (IllegalArgumentException e) {</span>
+
+<span class="nc" id="L312">            LOGGER.atWarn()</span>
+<span class="nc" id="L313">                    .addKeyValue(&quot;event&quot;, &quot;ITEM_STATUS_UPDATE_REJECTED&quot;)</span>
+<span class="nc" id="L314">                    .addKeyValue(&quot;userId&quot;, owner.getId())</span>
+<span class="nc" id="L315">                    .addKeyValue(&quot;itemId&quot;, item.getId())</span>
+<span class="nc" id="L316">                    .addKeyValue(&quot;reason&quot;, e.getMessage())</span>
+<span class="nc" id="L317">                    .log(&quot;Item status update was rejected&quot;);</span>
+
+<span class="nc" id="L319">            System.out.println(</span>
+<span class="nc" id="L320">                    &quot;Unable to update item: &quot; + e.getMessage());</span>
+<span class="fc" id="L321">        }</span>
+
+<span class="fc" id="L323">        System.out.println(&quot;\nPress Enter to continue.&quot;);</span>
+<span class="fc" id="L324">        scanner.nextLine();</span>
+<span class="fc" id="L325">    }</span>
+
+    // Browse and rent items belonging to other users
+
+    private void browseListings() throws SQLException {
+
+<span class="fc" id="L331">        System.out.println(&quot;\n=== Browse listings ===&quot;);</span>
+
+<span class="fc" id="L333">        List&lt;Item&gt; items =</span>
+<span class="fc" id="L334">                itemService.getAvailableListings(owner.getId());</span>
+
+<span class="fc bfc" id="L336" title="All 2 branches covered.">        if (items.isEmpty()) {</span>
+<span class="fc" id="L337">            System.out.println(</span>
+                    &quot;There are no available listings from other users.&quot;);
+<span class="fc" id="L339">            return;</span>
+        }
+
+<span class="fc" id="L342">        int page = 0;</span>
+
+        while (true) {
+
+<span class="fc" id="L346">            int totalPages = (int) Math.ceil(</span>
+<span class="fc" id="L347">                    (double) items.size() / PAGE_SIZE);</span>
+
+<span class="fc" id="L349">            int start = page * PAGE_SIZE;</span>
+<span class="fc" id="L350">            int end = Math.min(start + PAGE_SIZE, items.size());</span>
+
+<span class="fc" id="L352">            System.out.println(&quot;\nAvailable listings&quot;);</span>
+<span class="fc" id="L353">            System.out.println(&quot;Page &quot; + (page + 1) + &quot; of &quot; + totalPages);</span>
+
+<span class="fc bfc" id="L355" title="All 2 branches covered.">            for (int i = start; i &lt; end; i++) {</span>
+
+<span class="fc" id="L357">                Item item = items.get(i);</span>
+
+<span class="fc" id="L359">                System.out.println(</span>
+                        (i - start + 1) + &quot;) &quot;
+<span class="fc" id="L361">                                + item.getName()</span>
+                                + &quot; - &quot;
+<span class="fc" id="L363">                                + item.getCostPerDay()</span>
+                                + &quot; per day&quot;);
+            }
+
+<span class="fc" id="L367">            System.out.println(&quot;0) Back to menu&quot;);</span>
+
+<span class="fc bfc" id="L369" title="All 2 branches covered.">            if (page &gt; 0) {</span>
+<span class="fc" id="L370">                System.out.println(&quot;P) Previous page&quot;);</span>
+            }
+
+<span class="fc bfc" id="L373" title="All 2 branches covered.">            if (page &lt; totalPages - 1) {</span>
+<span class="fc" id="L374">                System.out.println(&quot;N) Next page&quot;);</span>
+            }
+
+<span class="fc" id="L377">            System.out.print(&quot;&gt; &quot;);</span>
+
+<span class="fc" id="L379">            String choice = scanner.nextLine().trim();</span>
+
+<span class="fc bfc" id="L381" title="All 2 branches covered.">            if (choice.equals(&quot;0&quot;)) {</span>
+<span class="fc" id="L382">                return;</span>
+            }
+
+<span class="pc bpc" id="L385" title="1 of 4 branches missed.">            if (choice.equalsIgnoreCase(&quot;N&quot;)</span>
+                    &amp;&amp; page &lt; totalPages - 1) {
+<span class="fc" id="L387">                page++;</span>
+<span class="fc" id="L388">                continue;</span>
+            }
+
+<span class="pc bpc" id="L391" title="3 of 4 branches missed.">            if (choice.equalsIgnoreCase(&quot;P&quot;) &amp;&amp; page &gt; 0) {</span>
+<span class="nc" id="L392">                page--;</span>
+<span class="nc" id="L393">                continue;</span>
+            }
+
+            try {
+<span class="fc" id="L397">                int selected = Integer.parseInt(choice);</span>
+
+<span class="pc bpc" id="L399" title="2 of 4 branches missed.">                if (selected &lt; 1 || selected &gt; end - start) {</span>
+<span class="nc" id="L400">                    System.out.println(&quot;Invalid item number.&quot;);</span>
+<span class="nc" id="L401">                    continue;</span>
+                }
+
+<span class="fc" id="L404">                Item selectedItem =</span>
+<span class="fc" id="L405">                        items.get(start + selected - 1);</span>
+
+<span class="fc" id="L407">                System.out.println(&quot;\n=== Item details ===&quot;);</span>
+<span class="fc" id="L408">                System.out.println(&quot;Name: &quot; + selectedItem.getName());</span>
+<span class="fc" id="L409">                System.out.println(</span>
+<span class="fc" id="L410">                        &quot;Description: &quot; + selectedItem.getDescription());</span>
+<span class="fc" id="L411">                System.out.println(</span>
+<span class="fc" id="L412">                        &quot;Cost per day: &quot; + selectedItem.getCostPerDay());</span>
+
+<span class="fc" id="L414">                System.out.print(&quot;\nRental duration in days: &quot;);</span>
+
+<span class="fc" id="L416">                int rentalDays =</span>
+<span class="fc" id="L417">                        Integer.parseInt(scanner.nextLine().trim());</span>
+
+<span class="fc" id="L419">                rentalService.rentItem(</span>
+<span class="fc" id="L420">                        selectedItem.getId(),</span>
+<span class="fc" id="L421">                        owner.getId(),</span>
+                        rentalDays);
+
+<span class="fc" id="L424">                System.out.println(&quot;Item rented successfully!&quot;);</span>
+<span class="fc" id="L425">                return;</span>
+
+<span class="nc" id="L427">            } catch (NumberFormatException e) {</span>
+
+<span class="nc" id="L429">                LOGGER.atWarn()</span>
+<span class="nc" id="L430">                        .addKeyValue(&quot;event&quot;, &quot;INVALID_RENTAL_INPUT&quot;)</span>
+<span class="nc" id="L431">                        .addKeyValue(&quot;userId&quot;, owner.getId())</span>
+<span class="nc" id="L432">                        .log(&quot;User entered invalid rental input&quot;);</span>
+
+<span class="nc" id="L434">                System.out.println(&quot;Please enter a valid number.&quot;);</span>
+
+<span class="nc" id="L436">            } catch (IllegalArgumentException e) {</span>
+
+<span class="nc" id="L438">                LOGGER.atWarn()</span>
+<span class="nc" id="L439">                        .addKeyValue(&quot;event&quot;, &quot;RENTAL_REQUEST_REJECTED&quot;)</span>
+<span class="nc" id="L440">                        .addKeyValue(&quot;userId&quot;, owner.getId())</span>
+<span class="nc" id="L441">                        .addKeyValue(&quot;reason&quot;, e.getMessage())</span>
+<span class="nc" id="L442">                        .log(&quot;Rental request was rejected&quot;);</span>
+
+<span class="nc" id="L444">                System.out.println(</span>
+<span class="nc" id="L445">                        &quot;Unable to rent item: &quot; + e.getMessage());</span>
+<span class="nc" id="L446">            }</span>
+<span class="nc" id="L447">        }</span>
+    }
+
+    // Confirm a return
+
+    private void confirmReturn() throws SQLException {
+
+<span class="fc" id="L454">        System.out.println(&quot;\n=== Confirm a return ===&quot;);</span>
+
+<span class="fc" id="L456">        List&lt;RentalDetails&gt; rentals =</span>
+<span class="fc" id="L457">                rentalService.getActiveRentals(owner.getId());</span>
+
+<span class="fc bfc" id="L459" title="All 2 branches covered.">        if (rentals.isEmpty()) {</span>
+<span class="fc" id="L460">            System.out.println(&quot;There are no active rentals.&quot;);</span>
+<span class="fc" id="L461">            return;</span>
+        }
+
+<span class="fc" id="L464">        int page = 0;</span>
+
+        while (true) {
+
+<span class="fc" id="L468">            int totalPages = (int) Math.ceil(</span>
+<span class="fc" id="L469">                    (double) rentals.size() / PAGE_SIZE);</span>
+
+<span class="fc" id="L471">            int start = page * PAGE_SIZE;</span>
+<span class="fc" id="L472">            int end = Math.min(start + PAGE_SIZE, rentals.size());</span>
+
+<span class="fc" id="L474">            System.out.println(&quot;\nActive rentals&quot;);</span>
+<span class="fc" id="L475">            System.out.println(&quot;Page &quot; + (page + 1) + &quot; of &quot; + totalPages);</span>
+
+<span class="fc bfc" id="L477" title="All 2 branches covered.">            for (int i = start; i &lt; end; i++) {</span>
+
+<span class="fc" id="L479">                RentalDetails rental = rentals.get(i);</span>
+
+<span class="fc" id="L481">                System.out.println(</span>
+                        (i - start + 1) + &quot;) &quot;
+<span class="fc" id="L483">                                + rental.getItemName()</span>
+                                + &quot; - rented by &quot;
+<span class="fc" id="L485">                                + rental.getRenterUsername());</span>
+            }
+
+<span class="fc" id="L488">            System.out.println(&quot;0) Back to menu&quot;);</span>
+
+<span class="fc bfc" id="L490" title="All 2 branches covered.">            if (page &gt; 0) {</span>
+<span class="fc" id="L491">                System.out.println(&quot;P) Previous page&quot;);</span>
+            }
+
+<span class="fc bfc" id="L494" title="All 2 branches covered.">            if (page &lt; totalPages - 1) {</span>
+<span class="fc" id="L495">                System.out.println(&quot;N) Next page&quot;);</span>
+            }
+
+<span class="fc" id="L498">            System.out.print(&quot;&gt; &quot;);</span>
+
+<span class="fc" id="L500">            String choice = scanner.nextLine().trim();</span>
+
+<span class="fc bfc" id="L502" title="All 2 branches covered.">            if (choice.equals(&quot;0&quot;)) {</span>
+<span class="fc" id="L503">                return;</span>
+            }
+
+<span class="pc bpc" id="L506" title="1 of 4 branches missed.">            if (choice.equalsIgnoreCase(&quot;N&quot;)</span>
+                    &amp;&amp; page &lt; totalPages - 1) {
+<span class="fc" id="L508">                page++;</span>
+<span class="fc" id="L509">                continue;</span>
+            }
+
+<span class="pc bpc" id="L512" title="3 of 4 branches missed.">            if (choice.equalsIgnoreCase(&quot;P&quot;) &amp;&amp; page &gt; 0) {</span>
+<span class="nc" id="L513">                page--;</span>
+<span class="nc" id="L514">                continue;</span>
+            }
+
+            try {
+<span class="fc" id="L518">                int selected = Integer.parseInt(choice);</span>
+
+<span class="pc bpc" id="L520" title="2 of 4 branches missed.">                if (selected &lt; 1 || selected &gt; end - start) {</span>
+<span class="nc" id="L521">                    System.out.println(&quot;Invalid rental number.&quot;);</span>
+<span class="nc" id="L522">                    continue;</span>
+                }
+
+<span class="fc" id="L525">                RentalDetails rental =</span>
+<span class="fc" id="L526">                        rentals.get(start + selected - 1);</span>
+
+<span class="fc" id="L528">                System.out.println(&quot;\n=== Rental details ===&quot;);</span>
+<span class="fc" id="L529">                System.out.println(&quot;Item: &quot; + rental.getItemName());</span>
+<span class="fc" id="L530">                System.out.println(</span>
+<span class="fc" id="L531">                        &quot;Renter: &quot; + rental.getRenterUsername());</span>
+<span class="fc" id="L532">                System.out.println(</span>
+<span class="fc" id="L533">                        &quot;Start time: &quot; + rental.getStartTime());</span>
+<span class="fc" id="L534">                System.out.println(&quot;Due date: &quot; + rental.getDueDate());</span>
+<span class="fc" id="L535">                System.out.println(</span>
+<span class="fc" id="L536">                        &quot;Status: &quot; + rental.getStatus().name().toLowerCase());</span>
+
+<span class="fc" id="L538">                System.out.print(&quot;\nConfirm this return? (y/n): &quot;);</span>
+
+<span class="fc" id="L540">                String confirmation =</span>
+<span class="fc" id="L541">                        scanner.nextLine().trim();</span>
+
+<span class="fc bfc" id="L543" title="All 2 branches covered.">                if (confirmation.equalsIgnoreCase(&quot;y&quot;)) {</span>
+
+<span class="fc" id="L545">                    rentalService.returnItem(</span>
+<span class="fc" id="L546">                            rental.getRentalId(),</span>
+<span class="fc" id="L547">                            owner.getId());</span>
+
+<span class="fc" id="L549">                    System.out.println(</span>
+                            &quot;Return confirmed successfully!&quot;);
+
+<span class="fc" id="L552">                    return;</span>
+
+                } else {
+<span class="fc" id="L555">                    System.out.println(&quot;Return not confirmed.&quot;);</span>
+<span class="fc" id="L556">                    return;</span>
+                }
+
+<span class="nc" id="L559">            } catch (NumberFormatException e) {</span>
+
+<span class="nc" id="L561">                LOGGER.atWarn()</span>
+<span class="nc" id="L562">                        .addKeyValue(&quot;event&quot;, &quot;INVALID_RETURN_CHOICE&quot;)</span>
+<span class="nc" id="L563">                        .addKeyValue(&quot;userId&quot;, owner.getId())</span>
+<span class="nc" id="L564">                        .log(&quot;User entered an invalid return choice&quot;);</span>
+
+<span class="nc" id="L566">                System.out.println(&quot;Please enter a valid number.&quot;);</span>
+
+<span class="nc" id="L568">            } catch (IllegalArgumentException e) {</span>
+
+<span class="nc" id="L570">                LOGGER.atWarn()</span>
+<span class="nc" id="L571">                        .addKeyValue(&quot;event&quot;, &quot;RETURN_REQUEST_REJECTED&quot;)</span>
+<span class="nc" id="L572">                        .addKeyValue(&quot;userId&quot;, owner.getId())</span>
+<span class="nc" id="L573">                        .addKeyValue(&quot;reason&quot;, e.getMessage())</span>
+<span class="nc" id="L574">                        .log(&quot;Return request was rejected&quot;);</span>
+
+<span class="nc" id="L576">                System.out.println(</span>
+<span class="nc" id="L577">                        &quot;Unable to confirm return: &quot; + e.getMessage());</span>
+<span class="nc" id="L578">            }</span>
+<span class="nc" id="L579">        }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
