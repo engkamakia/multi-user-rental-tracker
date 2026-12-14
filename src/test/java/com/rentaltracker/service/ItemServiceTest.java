@@ -21,6 +21,11 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import org.slf4j.LoggerFactory;
+
 class ItemServiceTest {
 
     @TempDir
@@ -266,4 +271,64 @@ class ItemServiceTest {
                 itemRepository.findById(itemId).getStatus()
         );
     }
+
+    @Test
+void shouldLogSuccessfulItemListing() throws Exception {
+
+    Logger logger = (Logger) LoggerFactory.getLogger(
+            ItemService.class
+    );
+
+    ListAppender<ILoggingEvent> listAppender =
+            new ListAppender<>();
+
+    listAppender.start();
+    logger.addAppender(listAppender);
+
+    try {
+        int itemId = itemService.createItem(
+                ownerId,
+                "Bicycle",
+                "Mountain bike",
+                500.0
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("event")
+                                                        && pair.value.equals("ITEM_LISTED")
+                                        )
+                        )
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("itemId")
+                                                        && pair.value.equals(itemId)
+                                        )
+                        )
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("ownerId")
+                                                        && pair.value.equals(ownerId)
+                                        )
+                        )
+        );
+
+    } finally {
+        logger.detachAppender(listAppender);
+        listAppender.stop();
+    }
+}
 }
