@@ -15,6 +15,11 @@ import java.sql.SQLException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import org.slf4j.LoggerFactory;
+
 class AuthenticationServiceTest {
 
     @TempDir
@@ -104,4 +109,59 @@ class AuthenticationServiceTest {
 
         assertNull(user);
     }
+
+    @Test
+void shouldLogUserRegistrationWithoutExposingPasswordOrHash() {
+
+    Logger logger = (Logger) LoggerFactory.getLogger(
+            AuthenticationService.class
+    );
+
+    ListAppender<ILoggingEvent> listAppender =
+            new ListAppender<>();
+
+    listAppender.start();
+    logger.addAppender(listAppender);
+
+    String plainPassword = "SecurePassword123";
+
+    try {
+        User user = authenticationService.register(
+                "george",
+                plainPassword
+        );
+
+        assertNotNull(user);
+
+        String storedHash =
+                userRepository.findPasswordHashByUsername("george");
+
+        assertNotNull(storedHash);
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("event")
+                                                        && pair.value.equals("USER_REGISTERED")
+                                        )
+                        )
+        );
+
+        StringBuilder capturedLogs = new StringBuilder();
+
+        for (ILoggingEvent event : listAppender.list) {
+            capturedLogs.append(event.getFormattedMessage());
+            capturedLogs.append(event.getKeyValuePairs());
+        }
+
+        assertFalse(capturedLogs.toString().contains(plainPassword));
+        assertFalse(capturedLogs.toString().contains(storedHash));
+
+    } finally {
+        logger.detachAppender(listAppender);
+        listAppender.stop();
+    }
+}
 }
