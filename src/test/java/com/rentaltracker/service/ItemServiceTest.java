@@ -331,4 +331,50 @@ void shouldLogSuccessfulItemListing() throws Exception {
         listAppender.stop();
     }
 }
+
+@Test
+void shouldLogItemOwnershipViolation() throws Exception {
+
+    Logger logger = (Logger) LoggerFactory.getLogger(
+            ItemService.class
+    );
+
+    ListAppender<ILoggingEvent> listAppender =
+            new ListAppender<>();
+
+    listAppender.start();
+    logger.addAppender(listAppender);
+
+    try {
+        userRepository.save(new User(0, "another", null));
+
+        int anotherOwnerId =
+                userRepository.findByUsername("another").getId();
+
+        int itemId = createItem(
+                "Bicycle",
+                ItemStatus.AVAILABLE
+        );
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> itemService.delistItem(itemId, anotherOwnerId)
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("event")
+                                                        && pair.value.equals("ITEM_OWNERSHIP_VIOLATION")
+                                        )
+                        )
+        );
+
+    } finally {
+        logger.detachAppender(listAppender);
+        listAppender.stop();
+    }
+}
 }
