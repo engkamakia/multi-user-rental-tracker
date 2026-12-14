@@ -109,4 +109,54 @@ void shouldLogSuccessfulDatabaseConnection() throws Exception {
         listAppender.stop();
     }
 }
+
+@Test
+void shouldLogFailedDatabaseConnection() {
+
+    Logger logger = (Logger) LoggerFactory.getLogger(
+            DatabaseConnection.class
+    );
+
+    ListAppender<ILoggingEvent> listAppender =
+            new ListAppender<>();
+
+    listAppender.start();
+    logger.addAppender(listAppender);
+
+    try {
+        DatabaseConnection databaseConnection =
+                new DatabaseConnection("jdbc:invalid:test");
+
+        assertThrows(
+                DatabaseConnectionException.class,
+                databaseConnection::connect
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getLevel()
+                                        .toString()
+                                        .equals("ERROR")
+                        )
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("event")
+                                                        && pair.value.equals(
+                                                                "DATABASE_CONNECTION_FAILED"
+                                                        )
+                                        )
+                        )
+        );
+
+    } finally {
+        logger.detachAppender(listAppender);
+        listAppender.stop();
+    }
+}
 }
