@@ -1,9 +1,9 @@
-
 package com.rentaltracker.service;
 
 import com.rentaltracker.domain.User;
 import com.rentaltracker.repository.UserRepository;
 import com.rentaltracker.security.PasswordHasher;
+import com.rentaltracker.validation.UserValidator;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +15,7 @@ public class AuthenticationService {
 
     private final UserRepository userRepository;
     private final PasswordHasher passwordHasher;
+    private final UserValidator userValidator;
 
     public AuthenticationService(
             UserRepository userRepository,
@@ -22,25 +23,27 @@ public class AuthenticationService {
 
         this.userRepository = userRepository;
         this.passwordHasher = passwordHasher;
+        this.userValidator = new UserValidator();
     }
 
     public User register(String username, String password) {
 
-        if (username == null || username.isBlank()) {
-            LOGGER.atWarn()
-                    .addKeyValue("event", "REGISTRATION_VALIDATION_FAILED")
-                    .log("Registration rejected: username is empty.");
+        try {
+            userValidator.validateRegistration(username, password);
+                } catch (IllegalArgumentException e) {
 
-            throw new IllegalArgumentException("Username cannot be empty.");
-        }
+            if (username == null || username.isBlank()) {
+                LOGGER.atWarn()
+                        .addKeyValue("event", "REGISTRATION_VALIDATION_FAILED")
+                        .log("Registration rejected: username is empty.");
+            } else {
+                LOGGER.atWarn()
+                        .addKeyValue("event", "REGISTRATION_VALIDATION_FAILED")
+                        .addKeyValue("username", username)
+                        .log("Registration rejected: password is empty.");
+            }
 
-        if (password == null || password.isBlank()) {
-            LOGGER.atWarn()
-                    .addKeyValue("event", "REGISTRATION_VALIDATION_FAILED")
-                    .addKeyValue("username", username)
-                    .log("Registration rejected: password is empty.");
-
-            throw new IllegalArgumentException("Password cannot be empty.");
+            throw e;
         }
 
         if (userRepository.findByUsername(username) != null) {
@@ -71,8 +74,7 @@ public class AuthenticationService {
 
     public User login(String username, String password) {
 
-        if (username == null || username.isBlank()
-                || password == null || password.isBlank()) {
+        if (!userValidator.hasValidLoginCredentials(username, password)) {
 
             LOGGER.atWarn()
                     .addKeyValue("event", "LOGIN_FAILED")

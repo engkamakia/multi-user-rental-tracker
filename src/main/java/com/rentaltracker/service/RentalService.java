@@ -18,6 +18,7 @@ import com.rentaltracker.infrastructure.DatabaseConnection;
 import com.rentaltracker.repository.ItemRepository;
 import com.rentaltracker.repository.RentalRepository;
 import com.rentaltracker.repository.UserRepository;
+import com.rentaltracker.validation.RentalValidator;
 
 public class RentalService {
 
@@ -28,6 +29,7 @@ public class RentalService {
     private final ItemRepository itemRepository;
     private final DatabaseConnection databaseConnection;
     private final UserRepository userRepository;
+    private final RentalValidator rentalValidator;
 
     public RentalService(
             DatabaseConnection databaseConnection,
@@ -39,6 +41,7 @@ public class RentalService {
         this.rentalRepository = rentalRepository;
         this.itemRepository = itemRepository;
         this.userRepository = userRepository;
+        this.rentalValidator = new RentalValidator();
     }
 
     // Rent an available item belonging to another user.
@@ -73,10 +76,12 @@ public class RentalService {
                     renterId);
         }
 
-        if (rentalDays <= 0) {
+        try {
+            rentalValidator.validate(rentalDays);
+        } catch (IllegalArgumentException e) {
             throw validationError(
                     "RENTAL_VALIDATION_FAILED",
-                    "Rental duration must be greater than zero.",
+                    e.getMessage(),
                     itemId,
                     renterId);
         }
@@ -183,7 +188,6 @@ public class RentalService {
             try {
                 rentalRepository.closeRental(connection, rentalId);
 
-                // Make the item available again if it was rented.
                 // An item that was delisted remains unlisted.
                 if (item.getStatus() == ItemStatus.RENTED) {
                     itemRepository.updateStatus(

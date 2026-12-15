@@ -9,6 +9,7 @@ import com.rentaltracker.domain.ItemStatus;
 import com.rentaltracker.repository.ItemRepository;
 import com.rentaltracker.repository.RentalRepository;
 import com.rentaltracker.repository.UserRepository;
+import com.rentaltracker.validation.ItemValidator;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +22,7 @@ public class ItemService {
     private final ItemRepository itemRepository;
     private final RentalRepository rentalRepository;
     private final UserRepository userRepository;
+    private final ItemValidator itemValidator;
 
     public ItemService(
             ItemRepository itemRepository,
@@ -30,6 +32,7 @@ public class ItemService {
         this.itemRepository = itemRepository;
         this.rentalRepository = rentalRepository;
         this.userRepository = userRepository;
+        this.itemValidator = new ItemValidator();
     }
 
     // View items belonging to the logged-in user.
@@ -149,19 +152,12 @@ public class ItemService {
             );
         }
 
-        if (name == null || name.isBlank()) {
+        try {
+            itemValidator.validate(name, costPerDay);
+        } catch (IllegalArgumentException e) {
             throw validationError(
                     "ITEM_VALIDATION_FAILED",
-                    "Item name is required.",
-                    null,
-                    ownerId
-            );
-        }
-
-        if (!Double.isFinite(costPerDay) || costPerDay <= 0) {
-            throw validationError(
-                    "ITEM_VALIDATION_FAILED",
-                    "Cost per day must be greater than zero.",
+                    e.getMessage(),
                     null,
                     ownerId
             );
