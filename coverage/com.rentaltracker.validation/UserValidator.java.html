@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserValidator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">com.rentaltracker.validation</a> &gt; <span class="el_source">UserValidator.java</span></div><h1>UserValidator.java</h1><pre class="source lang-java linenums">package com.rentaltracker.validation;
+
+<span class="fc" id="L3">public class UserValidator {</span>
+
+    public void validateRegistration(String username, String password) {
+<span class="pc bpc" id="L6" title="2 of 4 branches missed.">        if (username == null || username.isBlank()) {</span>
+<span class="nc" id="L7">            throw new IllegalArgumentException(&quot;Username cannot be empty.&quot;);</span>
+        }
+
+<span class="pc bpc" id="L10" title="2 of 4 branches missed.">        if (password == null || password.isBlank()) {</span>
+<span class="nc" id="L11">            throw new IllegalArgumentException(&quot;Password cannot be empty.&quot;);</span>
+        }
+<span class="fc" id="L13">    }</span>
+
+    public boolean hasValidLoginCredentials(String username, String password) {
+<span class="pc bpc" id="L16" title="3 of 6 branches missed.">        return username != null &amp;&amp; !username.isBlank()</span>
+<span class="pc bpc" id="L17" title="1 of 2 branches missed.">                &amp;&amp; password != null &amp;&amp; !password.isBlank();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
