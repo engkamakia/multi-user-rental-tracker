@@ -1,0 +1,35 @@
+
+<configuration>
+
+    <!-- Logs displayed in the terminal -->
+    <appender name="CONSOLE"
+              class="ch.qos.logback.core.ConsoleAppender">
+
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <includeContext>true</includeContext>
+            <includeMdc>true</includeMdc>
+        </encoder>
+
+    </appender>
+
+    <!-- Logs saved in a file -->
+    <appender name="FILE"
+              class="ch.qos.logback.core.FileAppender">
+
+        <file>logs/rental-tracker.log</file>
+        <append>true</append>
+
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <includeContext>true</includeContext>
+            <includeMdc>true</includeMdc>
+        </encoder>
+
+    </appender>
+
+    <!-- Enable INFO level and higher -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+    </root>
+
+</configuration>

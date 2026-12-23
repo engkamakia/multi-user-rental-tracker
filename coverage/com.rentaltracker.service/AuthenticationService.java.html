@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthenticationService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">com.rentaltracker.service</a> &gt; <span class="el_source">AuthenticationService.java</span></div><h1>AuthenticationService.java</h1><pre class="source lang-java linenums">package com.rentaltracker.service;
+
+import com.rentaltracker.domain.User;
+import com.rentaltracker.repository.UserRepository;
+import com.rentaltracker.security.PasswordHasher;
+import com.rentaltracker.validation.UserValidator;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class AuthenticationService {
+
+<span class="fc" id="L13">    private static final Logger LOGGER =</span>
+<span class="fc" id="L14">            LoggerFactory.getLogger(AuthenticationService.class);</span>
+
+    private final UserRepository userRepository;
+    private final PasswordHasher passwordHasher;
+    private final UserValidator userValidator;
+
+    public AuthenticationService(
+            UserRepository userRepository,
+<span class="fc" id="L22">            PasswordHasher passwordHasher) {</span>
+
+<span class="fc" id="L24">        this.userRepository = userRepository;</span>
+<span class="fc" id="L25">        this.passwordHasher = passwordHasher;</span>
+<span class="fc" id="L26">        this.userValidator = new UserValidator();</span>
+<span class="fc" id="L27">    }</span>
+
+    public User register(String username, String password) {
+
+        try {
+<span class="fc" id="L32">            userValidator.validateRegistration(username, password);</span>
+<span class="nc" id="L33">                } catch (IllegalArgumentException e) {</span>
+
+<span class="nc bnc" id="L35" title="All 4 branches missed.">            if (username == null || username.isBlank()) {</span>
+<span class="nc" id="L36">                LOGGER.atWarn()</span>
+<span class="nc" id="L37">                        .addKeyValue(&quot;event&quot;, &quot;REGISTRATION_VALIDATION_FAILED&quot;)</span>
+<span class="nc" id="L38">                        .log(&quot;Registration rejected: username is empty.&quot;);</span>
+            } else {
+<span class="nc" id="L40">                LOGGER.atWarn()</span>
+<span class="nc" id="L41">                        .addKeyValue(&quot;event&quot;, &quot;REGISTRATION_VALIDATION_FAILED&quot;)</span>
+<span class="nc" id="L42">                        .addKeyValue(&quot;username&quot;, username)</span>
+<span class="nc" id="L43">                        .log(&quot;Registration rejected: password is empty.&quot;);</span>
+            }
+
+<span class="nc" id="L46">            throw e;</span>
+<span class="fc" id="L47">        }</span>
+
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (userRepository.findByUsername(username) != null) {</span>
+<span class="fc" id="L50">            LOGGER.atWarn()</span>
+<span class="fc" id="L51">                    .addKeyValue(&quot;event&quot;, &quot;REGISTRATION_FAILED&quot;)</span>
+<span class="fc" id="L52">                    .addKeyValue(&quot;username&quot;, username)</span>
+<span class="fc" id="L53">                    .log(&quot;Registration rejected: username already exists.&quot;);</span>
+
+<span class="fc" id="L55">            throw new IllegalArgumentException(&quot;Username already exists.&quot;);</span>
+        }
+
+<span class="fc" id="L58">        String passwordHash = passwordHasher.hashPassword(password);</span>
+
+<span class="fc" id="L60">        User user = new User(0, username, null);</span>
+
+<span class="fc" id="L62">        userRepository.save(user, passwordHash);</span>
+
+<span class="fc" id="L64">        User registeredUser = userRepository.findByUsername(username);</span>
+
+<span class="fc" id="L66">        LOGGER.atInfo()</span>
+<span class="fc" id="L67">                .addKeyValue(&quot;event&quot;, &quot;USER_REGISTERED&quot;)</span>
+<span class="fc" id="L68">                .addKeyValue(&quot;userId&quot;, registeredUser.getId())</span>
+<span class="fc" id="L69">                .addKeyValue(&quot;username&quot;, username)</span>
+<span class="fc" id="L70">                .log(&quot;User registered successfully.&quot;);</span>
+
+<span class="fc" id="L72">        return registeredUser;</span>
+    }
+
+    public User login(String username, String password) {
+
+<span class="pc bpc" id="L77" title="1 of 2 branches missed.">        if (!userValidator.hasValidLoginCredentials(username, password)) {</span>
+
+<span class="nc" id="L79">            LOGGER.atWarn()</span>
+<span class="nc" id="L80">                    .addKeyValue(&quot;event&quot;, &quot;LOGIN_FAILED&quot;)</span>
+<span class="nc" id="L81">                    .log(&quot;Login rejected: missing credentials.&quot;);</span>
+
+<span class="nc" id="L83">            return null;</span>
+        }
+
+<span class="fc" id="L86">        User user = userRepository.findByUsername(username);</span>
+
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (user == null) {</span>
+
+<span class="fc" id="L90">            LOGGER.atWarn()</span>
+<span class="fc" id="L91">                    .addKeyValue(&quot;event&quot;, &quot;LOGIN_FAILED&quot;)</span>
+<span class="fc" id="L92">                    .addKeyValue(&quot;username&quot;, username)</span>
+<span class="fc" id="L93">                    .log(&quot;Login rejected: user not found.&quot;);</span>
+
+<span class="fc" id="L95">            return null;</span>
+        }
+
+<span class="fc" id="L98">        String passwordHash =</span>
+<span class="fc" id="L99">                userRepository.findPasswordHashByUsername(username);</span>
+
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">        if (passwordHash == null</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">                || !passwordHasher.verifyPassword(password, passwordHash)) {</span>
+
+<span class="fc" id="L104">            LOGGER.atWarn()</span>
+<span class="fc" id="L105">                    .addKeyValue(&quot;event&quot;, &quot;LOGIN_FAILED&quot;)</span>
+<span class="fc" id="L106">                    .addKeyValue(&quot;username&quot;, username)</span>
+<span class="fc" id="L107">                    .log(&quot;Login rejected: invalid credentials.&quot;);</span>
+
+<span class="fc" id="L109">            return null;</span>
+        }
+
+<span class="fc" id="L112">        LOGGER.atInfo()</span>
+<span class="fc" id="L113">                .addKeyValue(&quot;event&quot;, &quot;USER_LOGIN_SUCCESS&quot;)</span>
+<span class="fc" id="L114">                .addKeyValue(&quot;userId&quot;, user.getId())</span>
+<span class="fc" id="L115">                .addKeyValue(&quot;username&quot;, username)</span>
+<span class="fc" id="L116">                .log(&quot;User logged in successfully.&quot;);</span>
+
+<span class="fc" id="L118">        return user;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

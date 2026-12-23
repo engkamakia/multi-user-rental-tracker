@@ -13,6 +13,12 @@ import java.sql.Statement;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import org.slf4j.LoggerFactory;
+
 class DatabaseConnectionTest {
 
     @TempDir
@@ -51,4 +57,106 @@ class DatabaseConnectionTest {
             assertEquals(1, resultSet.getInt(1));
         }
     }
+
+
+    @Test
+void shouldLogSuccessfulDatabaseConnection() throws Exception {
+
+    Logger logger = (Logger) LoggerFactory.getLogger(
+            DatabaseConnection.class
+    );
+
+    ListAppender<ILoggingEvent> listAppender =
+            new ListAppender<>();
+
+    listAppender.start();
+    logger.addAppender(listAppender);
+
+    try {
+        String databaseUrl = "jdbc:sqlite:"
+                + tempDir.resolve("logging-test.db").toAbsolutePath();
+
+        DatabaseConnection databaseConnection =
+                new DatabaseConnection(databaseUrl);
+
+        try (Connection connection = databaseConnection.connect()) {
+            assertTrue(connection.isValid(2));
+        }
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getFormattedMessage()
+                                        .contains("Database connection established.")
+                        )
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("event")
+                                                        && pair.value.equals(
+                                                                "DATABASE_CONNECTION_OPENED"
+                                                        )
+                                        )
+                        )
+        );
+
+    } finally {
+        logger.detachAppender(listAppender);
+        listAppender.stop();
+    }
+}
+
+@Test
+void shouldLogFailedDatabaseConnection() {
+
+    Logger logger = (Logger) LoggerFactory.getLogger(
+            DatabaseConnection.class
+    );
+
+    ListAppender<ILoggingEvent> listAppender =
+            new ListAppender<>();
+
+    listAppender.start();
+    logger.addAppender(listAppender);
+
+    try {
+        DatabaseConnection databaseConnection =
+                new DatabaseConnection("jdbc:invalid:test");
+
+        assertThrows(
+                DatabaseConnectionException.class,
+                databaseConnection::connect
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getLevel()
+                                        .toString()
+                                        .equals("ERROR")
+                        )
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("event")
+                                                        && pair.value.equals(
+                                                                "DATABASE_CONNECTION_FAILED"
+                                                        )
+                                        )
+                        )
+        );
+
+    } finally {
+        logger.detachAppender(listAppender);
+        listAppender.stop();
+    }
+}
 }

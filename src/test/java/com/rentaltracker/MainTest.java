@@ -1,10 +1,13 @@
 
 package com.rentaltracker;
 
+import com.rentaltracker.domain.User;
 import com.rentaltracker.infrastructure.DatabaseConnection;
 import com.rentaltracker.repository.UserRepository;
-import com.rentaltracker.domain.User;
+import com.rentaltracker.security.PasswordHasher;
+import com.rentaltracker.service.AuthenticationService;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -39,39 +42,45 @@ class MainTest {
     }
 
     @Test
-    void shouldCreateOwnerAccountOnFirstLaunch() throws Exception {
+    void shouldRegisterNewUserOnFirstLaunch() throws Exception {
 
-        Scanner scanner = new Scanner("George\n5\n");
+        Scanner scanner = new Scanner("2\nGeorge\npassword123\n5\n");
 
         Main.startApplication(databaseConnection, scanner);
 
         UserRepository userRepository = new UserRepository(databaseConnection);
 
-        User owner = userRepository.findById(1);
+        User user = userRepository.findByUsername("George");
+        String passwordHash = userRepository.findPasswordHashByUsername("George");
 
-        assertNotNull(owner);
-        assertEquals("George", owner.getUsername());
+        assertNotNull(user);
+        assertEquals("George", user.getUsername());
+        assertNotNull(passwordHash);
+        assertNotEquals("password123", passwordHash);
         assertTrue(output.toString().contains("Welcome, George!"));
     }
 
     @Test
-    void shouldLoadExistingOwnerWithoutAskingForUsername() throws Exception {
+    void shouldLoginExistingUserWithoutRegisteringAgain() throws Exception {
 
         databaseConnection.initializeDatabase();
 
         UserRepository userRepository = new UserRepository(databaseConnection);
 
-        userRepository.save(new User(0, "George", null));
+        AuthenticationService authenticationService =
+                new AuthenticationService(userRepository, new PasswordHasher());
 
-        Scanner scanner = new Scanner("5\n");
+        authenticationService.register("George", "password123");
+
+        Scanner scanner = new Scanner("1\nGeorge\npassword123\n5\n");
 
         Main.startApplication(databaseConnection, scanner);
 
         assertTrue(output.toString().contains("Welcome, George!"));
-        assertFalse(output.toString().contains("Enter your username:"));
+        assertFalse(output.toString().contains("Account created successfully!"));
     }
 
-    @org.junit.jupiter.api.AfterEach
+    @AfterEach
     void tearDown() {
         System.setOut(originalOutput);
     }

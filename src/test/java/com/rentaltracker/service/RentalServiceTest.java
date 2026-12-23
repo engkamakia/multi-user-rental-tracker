@@ -24,6 +24,11 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import org.slf4j.LoggerFactory;
+
 class RentalServiceTest {
 
     @TempDir
@@ -36,6 +41,7 @@ class RentalServiceTest {
     private RentalService rentalService;
 
     private int ownerId;
+    private int renterId;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -50,8 +56,13 @@ class RentalServiceTest {
         rentalRepository = new RentalRepository(databaseConnection);
         userRepository = new UserRepository(databaseConnection);
 
+        // Create the item owner.
         userRepository.save(new User(0, "owner", null));
         ownerId = userRepository.findByUsername("owner").getId();
+
+        // Create the user who will rent items.
+        userRepository.save(new User(0, "renter", null));
+        renterId = userRepository.findByUsername("renter").getId();
 
         rentalService = new RentalService(
                 databaseConnection,
@@ -61,11 +72,21 @@ class RentalServiceTest {
         );
     }
 
+    // Create an item belonging to the owner.
     private int createItem(String name, ItemStatus status) {
+
+        return createItemForOwner(ownerId, name, status);
+    }
+
+    // Create an item belonging to a specified user.
+    private int createItemForOwner(
+            int itemOwnerId,
+            String name,
+            ItemStatus status) {
 
         Item item = new Item(
                 0,
-                ownerId,
+                itemOwnerId,
                 name,
                 "Test description",
                 500.0,
@@ -81,48 +102,15 @@ class RentalServiceTest {
 
         int itemId = createItem("Bicycle", ItemStatus.AVAILABLE);
 
-        int rentalId = rentalService.rentItem(
-                itemId, ownerId, "renter", 3);
+        int rentalId = rentalService.rentItem(itemId, renterId, 3);
 
         Rental rental = rentalRepository.findById(rentalId);
         Item item = itemRepository.findById(itemId);
 
         assertNotNull(rental);
         assertEquals(RentalStatus.ACTIVE, rental.getStatus());
-        assertEquals(ItemStatus.RENTED, item.getStatus());
-    }
-
-    @Test
-    void shouldCreateNewRenterWhenUsernameDoesNotExist() throws Exception {
-
-        int itemId = createItem("Bicycle", ItemStatus.AVAILABLE);
-
-        int rentalId = rentalService.rentItem(
-                itemId, ownerId, "newrenter", 3);
-
-        Rental rental = rentalRepository.findById(rentalId);
-        User renter = userRepository.findByUsername("newrenter");
-
-        assertNotNull(renter);
-        assertEquals(renter.getId(), rental.getRenterId());
-    }
-
-    @Test
-    void shouldReuseExistingRenter() throws Exception {
-
-        userRepository.save(new User(0, "existingrenter", null));
-
-        int renterId =
-                userRepository.findByUsername("existingrenter").getId();
-
-        int itemId = createItem("Bicycle", ItemStatus.AVAILABLE);
-
-        int rentalId = rentalService.rentItem(
-                itemId, ownerId, "existingrenter", 3);
-
-        Rental rental = rentalRepository.findById(rentalId);
-
         assertEquals(renterId, rental.getRenterId());
+        assertEquals(ItemStatus.RENTED, item.getStatus());
     }
 
     @Test
@@ -130,8 +118,7 @@ class RentalServiceTest {
 
         int itemId = createItem("Bicycle", ItemStatus.AVAILABLE);
 
-        int rentalId = rentalService.rentItem(
-                itemId, ownerId, "renter", 3);
+        int rentalId = rentalService.rentItem(itemId, renterId, 3);
 
         Rental rental = rentalRepository.findById(rentalId);
 
@@ -144,24 +131,26 @@ class RentalServiceTest {
     @Test
     void shouldRejectMissingItem() {
 
-        assertThrows(IllegalArgumentException.class,
-                () -> rentalService.rentItem(
-                        999, ownerId, "renter", 3));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> rentalService.rentItem(999, renterId, 3)
+        );
     }
 
     @Test
-    void shouldRejectAnotherOwnersItem() throws Exception {
+    void shouldRejectRentingOwnItem() {
 
-        userRepository.save(new User(0, "anotherowner", null));
+        // The renter also owns this item.
+        int itemId = createItemForOwner(
+                renterId,
+                "My Bicycle",
+                ItemStatus.AVAILABLE
+        );
 
-        int anotherOwnerId =
-                userRepository.findByUsername("anotherowner").getId();
-
-        int itemId = createItem("Bicycle", ItemStatus.AVAILABLE);
-
-        assertThrows(IllegalArgumentException.class,
-                () -> rentalService.rentItem(
-                        itemId, anotherOwnerId, "renter", 3));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> rentalService.rentItem(itemId, renterId, 3)
+        );
     }
 
     @Test
@@ -169,9 +158,10 @@ class RentalServiceTest {
 
         int itemId = createItem("Bicycle", ItemStatus.UNLISTED);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> rentalService.rentItem(
-                        itemId, ownerId, "renter", 3));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> rentalService.rentItem(itemId, renterId, 3)
+        );
     }
 
     @Test
@@ -179,24 +169,25 @@ class RentalServiceTest {
 
         int itemId = createItem("Bicycle", ItemStatus.AVAILABLE);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> rentalService.rentItem(
-                        itemId, ownerId, "renter", 0));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> rentalService.rentItem(itemId, renterId, 0)
+        );
 
-        assertThrows(IllegalArgumentException.class,
-                () -> rentalService.rentItem(
-                        itemId, ownerId, "renter", -2));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> rentalService.rentItem(itemId, renterId, -2)
+        );
     }
 
-    @Test
+        @Test
     void shouldReturnRentalAndMakeItemAvailable() throws Exception {
 
         int itemId = createItem("Bicycle", ItemStatus.AVAILABLE);
 
-        int rentalId = rentalService.rentItem(
-                itemId, ownerId, "renter", 3);
+        int rentalId = rentalService.rentItem(itemId, renterId, 3);
 
-        rentalService.returnItem(rentalId);
+        rentalService.returnItem(rentalId, ownerId);
 
         Rental rental = rentalRepository.findById(rentalId);
         Item item = itemRepository.findById(itemId);
@@ -211,12 +202,11 @@ class RentalServiceTest {
 
         int itemId = createItem("Bicycle", ItemStatus.AVAILABLE);
 
-        int rentalId = rentalService.rentItem(
-                itemId, ownerId, "renter", 3);
+        int rentalId = rentalService.rentItem(itemId, renterId, 3);
 
         itemRepository.updateStatus(itemId, ItemStatus.UNLISTED);
 
-        rentalService.returnItem(rentalId);
+        rentalService.returnItem(rentalId, ownerId);
 
         Item item = itemRepository.findById(itemId);
 
@@ -226,8 +216,10 @@ class RentalServiceTest {
     @Test
     void shouldRejectReturningMissingRental() {
 
-        assertThrows(IllegalArgumentException.class,
-                () -> rentalService.returnItem(999));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> rentalService.returnItem(999, ownerId)
+        );
     }
 
     @Test
@@ -235,13 +227,41 @@ class RentalServiceTest {
 
         int itemId = createItem("Bicycle", ItemStatus.AVAILABLE);
 
-        int rentalId = rentalService.rentItem(
-                itemId, ownerId, "renter", 3);
+        int rentalId = rentalService.rentItem(itemId, renterId, 3);
 
-        rentalService.returnItem(rentalId);
+        rentalService.returnItem(rentalId, ownerId);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> rentalService.returnItem(rentalId));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> rentalService.returnItem(rentalId, ownerId)
+        );
+    }
+
+    @Test
+    void shouldRejectAnotherOwnerConfirmingReturn() throws Exception {
+
+        int itemId = createItem("Bicycle", ItemStatus.AVAILABLE);
+
+        int rentalId = rentalService.rentItem(itemId, renterId, 3);
+
+        // Create another user who does not own the item.
+        userRepository.save(new User(0, "anotherOwner", null));
+
+        int anotherOwnerId =
+                userRepository.findByUsername("anotherOwner").getId();
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> rentalService.returnItem(rentalId, anotherOwnerId)
+        );
+
+        // The rental must remain active.
+        Rental rental = rentalRepository.findById(rentalId);
+        assertEquals(RentalStatus.ACTIVE, rental.getStatus());
+
+        // The item must remain rented.
+        Item item = itemRepository.findById(itemId);
+        assertEquals(ItemStatus.RENTED, item.getStatus());
     }
 
     @Test
@@ -250,15 +270,166 @@ class RentalServiceTest {
         int firstItemId = createItem("Bicycle", ItemStatus.AVAILABLE);
         int secondItemId = createItem("Drill", ItemStatus.AVAILABLE);
 
-        rentalService.rentItem(
-                firstItemId, ownerId, "renter1", 3);
-
-        rentalService.rentItem(
-                secondItemId, ownerId, "renter2", 5);
+        rentalService.rentItem(firstItemId, renterId, 3);
+        rentalService.rentItem(secondItemId, renterId, 5);
 
         List<RentalDetails> rentals =
                 rentalService.getActiveRentals(ownerId);
 
         assertEquals(2, rentals.size());
     }
+
+    @Test
+void shouldLogSuccessfulRentalCreation() throws Exception {
+
+    Logger logger = (Logger) LoggerFactory.getLogger(
+            RentalService.class
+    );
+
+    ListAppender<ILoggingEvent> listAppender =
+            new ListAppender<>();
+
+    listAppender.start();
+    logger.addAppender(listAppender);
+
+    try {
+        int itemId = createItem(
+                "Bicycle",
+                ItemStatus.AVAILABLE
+        );
+
+        int rentalId = rentalService.rentItem(
+                itemId,
+                renterId,
+                3
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("event")
+                                                        && pair.value.equals("RENTAL_CREATED")
+                                        )
+                        )
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("rentalId")
+                                                        && pair.value.equals(rentalId)
+                                        )
+                        )
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("itemId")
+                                                        && pair.value.equals(itemId)
+                                        )
+                        )
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("renterId")
+                                                        && pair.value.equals(renterId)
+                                        )
+                        )
+        );
+
+    } finally {
+        logger.detachAppender(listAppender);
+        listAppender.stop();
+    }
+}
+
+@Test
+void shouldLogSuccessfulRentalReturn() throws Exception {
+
+    Logger logger = (Logger) LoggerFactory.getLogger(
+            RentalService.class
+    );
+
+    ListAppender<ILoggingEvent> listAppender =
+            new ListAppender<>();
+
+    listAppender.start();
+    logger.addAppender(listAppender);
+
+    try {
+        int itemId = createItem(
+                "Bicycle",
+                ItemStatus.AVAILABLE
+        );
+
+        int rentalId = rentalService.rentItem(
+                itemId,
+                renterId,
+                3
+        );
+
+        listAppender.list.clear();
+
+        rentalService.returnItem(rentalId, ownerId);
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("event")
+                                                        && pair.value.equals("RETURN_CONFIRMED")
+                                        )
+                        )
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("rentalId")
+                                                        && pair.value.equals(rentalId)
+                                        )
+                        )
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("itemId")
+                                                        && pair.value.equals(itemId)
+                                        )
+                        )
+        );
+
+        assertTrue(
+                listAppender.list.stream()
+                        .anyMatch(event ->
+                                event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("ownerId")
+                                                        && pair.value.equals(ownerId)
+                                        )
+                        )
+        );
+
+    } finally {
+        logger.detachAppender(listAppender);
+        listAppender.stop();
+    }
+}
 }

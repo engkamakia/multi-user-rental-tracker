@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ItemService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">rental-tracker</a> &gt; <a href="index.source.html" class="el_package">com.rentaltracker.service</a> &gt; <span class="el_source">ItemService.java</span></div><h1>ItemService.java</h1><pre class="source lang-java linenums">
+package com.rentaltracker.service;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import com.rentaltracker.domain.Item;
+import com.rentaltracker.domain.ItemStatus;
+import com.rentaltracker.repository.ItemRepository;
+import com.rentaltracker.repository.RentalRepository;
+import com.rentaltracker.repository.UserRepository;
+import com.rentaltracker.validation.ItemValidator;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class ItemService {
+
+<span class="fc" id="L19">    private static final Logger LOGGER =</span>
+<span class="fc" id="L20">            LoggerFactory.getLogger(ItemService.class);</span>
+
+    private final ItemRepository itemRepository;
+    private final RentalRepository rentalRepository;
+    private final UserRepository userRepository;
+    private final ItemValidator itemValidator;
+
+    public ItemService(
+            ItemRepository itemRepository,
+            RentalRepository rentalRepository,
+<span class="fc" id="L30">            UserRepository userRepository) {</span>
+
+<span class="fc" id="L32">        this.itemRepository = itemRepository;</span>
+<span class="fc" id="L33">        this.rentalRepository = rentalRepository;</span>
+<span class="fc" id="L34">        this.userRepository = userRepository;</span>
+<span class="fc" id="L35">        this.itemValidator = new ItemValidator();</span>
+<span class="fc" id="L36">    }</span>
+
+    // View items belonging to the logged-in user.
+    public List&lt;Item&gt; getOwnerInventory(int ownerId) {
+<span class="fc" id="L40">        return itemRepository.findAllByOwnerId(ownerId);</span>
+    }
+
+    // Browse available items belonging to other users.
+    public List&lt;Item&gt; getAvailableListings(int userId) {
+<span class="fc" id="L45">        return itemRepository.findAvailableItemsExcludingOwner(userId);</span>
+    }
+
+    // Delist an item.
+    public void delistItem(int itemId, int ownerId) {
+
+<span class="fc" id="L51">        Item item = itemRepository.findById(itemId);</span>
+
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (item == null) {</span>
+<span class="fc" id="L54">            throw validationError(</span>
+                    &quot;ITEM_VALIDATION_FAILED&quot;,
+                    &quot;Item does not exist.&quot;,
+<span class="fc" id="L57">                    itemId,</span>
+                    ownerId
+            );
+        }
+
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (item.getOwnerId() != ownerId) {</span>
+<span class="fc" id="L63">            throw validationError(</span>
+                    &quot;ITEM_OWNERSHIP_VIOLATION&quot;,
+                    &quot;You cannot delist another owner's item.&quot;,
+<span class="fc" id="L66">                    itemId,</span>
+                    ownerId
+            );
+        }
+
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        if (item.getStatus() == ItemStatus.UNLISTED) {</span>
+<span class="fc" id="L72">            throw validationError(</span>
+                    &quot;ITEM_VALIDATION_FAILED&quot;,
+                    &quot;This item is already unlisted.&quot;,
+<span class="fc" id="L75">                    itemId,</span>
+                    ownerId
+            );
+        }
+
+<span class="fc" id="L80">        itemRepository.updateStatus(itemId, ItemStatus.UNLISTED);</span>
+
+<span class="fc" id="L82">        LOGGER.atInfo()</span>
+<span class="fc" id="L83">                .addKeyValue(&quot;event&quot;, &quot;ITEM_DELISTED&quot;)</span>
+<span class="fc" id="L84">                .addKeyValue(&quot;itemId&quot;, itemId)</span>
+<span class="fc" id="L85">                .addKeyValue(&quot;ownerId&quot;, ownerId)</span>
+<span class="fc" id="L86">                .log(&quot;Item delisted successfully.&quot;);</span>
+<span class="fc" id="L87">    }</span>
+
+    // Relist an item.
+    public void relistItem(int itemId, int ownerId) {
+
+<span class="fc" id="L92">        Item item = itemRepository.findById(itemId);</span>
+
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (item == null) {</span>
+<span class="fc" id="L95">            throw validationError(</span>
+                    &quot;ITEM_VALIDATION_FAILED&quot;,
+                    &quot;Item does not exist.&quot;,
+<span class="fc" id="L98">                    itemId,</span>
+                    ownerId
+            );
+        }
+
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (item.getOwnerId() != ownerId) {</span>
+<span class="fc" id="L104">            throw validationError(</span>
+                    &quot;ITEM_OWNERSHIP_VIOLATION&quot;,
+                    &quot;You cannot relist another owner's item.&quot;,
+<span class="fc" id="L107">                    itemId,</span>
+                    ownerId
+            );
+        }
+
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        if (item.getStatus() != ItemStatus.UNLISTED) {</span>
+<span class="fc" id="L113">            throw validationError(</span>
+                    &quot;ITEM_VALIDATION_FAILED&quot;,
+                    &quot;Only unlisted items can be relisted.&quot;,
+<span class="fc" id="L116">                    itemId,</span>
+                    ownerId
+            );
+        }
+
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        if (rentalRepository.findActiveByItemId(itemId) != null) {</span>
+<span class="fc" id="L122">            throw validationError(</span>
+                    &quot;ITEM_VALIDATION_FAILED&quot;,
+                    &quot;This item must be returned before it can be relisted.&quot;,
+<span class="fc" id="L125">                    itemId,</span>
+                    ownerId
+            );
+        }
+
+<span class="fc" id="L130">        itemRepository.updateStatus(itemId, ItemStatus.AVAILABLE);</span>
+
+<span class="fc" id="L132">        LOGGER.atInfo()</span>
+<span class="fc" id="L133">                .addKeyValue(&quot;event&quot;, &quot;ITEM_RELISTED&quot;)</span>
+<span class="fc" id="L134">                .addKeyValue(&quot;itemId&quot;, itemId)</span>
+<span class="fc" id="L135">                .addKeyValue(&quot;ownerId&quot;, ownerId)</span>
+<span class="fc" id="L136">                .log(&quot;Item relisted successfully.&quot;);</span>
+<span class="fc" id="L137">    }</span>
+
+    // Create a new item.
+    public int createItem(
+            int ownerId,
+            String name,
+            String description,
+            double costPerDay) {
+
+<span class="fc bfc" id="L146" title="All 2 branches covered.">        if (userRepository.findById(ownerId) == null) {</span>
+<span class="fc" id="L147">            throw validationError(</span>
+                    &quot;ITEM_VALIDATION_FAILED&quot;,
+                    &quot;User does not exist.&quot;,
+                    null,
+                    ownerId
+            );
+        }
+
+        try {
+<span class="fc" id="L156">            itemValidator.validate(name, costPerDay);</span>
+<span class="fc" id="L157">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L158">            throw validationError(</span>
+                    &quot;ITEM_VALIDATION_FAILED&quot;,
+<span class="fc" id="L160">                    e.getMessage(),</span>
+                    null,
+                    ownerId
+            );
+<span class="fc" id="L164">        }</span>
+
+<span class="fc" id="L166">        Item item = new Item(</span>
+                0,
+                ownerId,
+                name,
+                description,
+                costPerDay,
+                ItemStatus.AVAILABLE,
+<span class="fc" id="L173">                LocalDateTime.now()</span>
+        );
+
+<span class="fc" id="L176">        int itemId = itemRepository.save(item);</span>
+
+<span class="fc" id="L178">        LOGGER.atInfo()</span>
+<span class="fc" id="L179">                .addKeyValue(&quot;event&quot;, &quot;ITEM_LISTED&quot;)</span>
+<span class="fc" id="L180">                .addKeyValue(&quot;itemId&quot;, itemId)</span>
+<span class="fc" id="L181">                .addKeyValue(&quot;ownerId&quot;, ownerId)</span>
+<span class="fc" id="L182">                .log(&quot;Item listed successfully.&quot;);</span>
+
+<span class="fc" id="L184">        return itemId;</span>
+    }
+
+    // View available items belonging to the logged-in user.
+    public List&lt;Item&gt; getAvailableItems(int ownerId) {
+<span class="fc" id="L189">        List&lt;Item&gt; items = itemRepository.findAllByOwnerId(ownerId);</span>
+
+<span class="fc" id="L191">        return items.stream()</span>
+<span class="fc bfc" id="L192" title="All 2 branches covered.">                .filter(item -&gt; item.getStatus() == ItemStatus.AVAILABLE)</span>
+<span class="fc" id="L193">                .toList();</span>
+    }
+
+    // Record rejected item operations.
+    private IllegalArgumentException validationError(
+            String event,
+            String message,
+            Integer itemId,
+            int ownerId) {
+
+<span class="fc" id="L203">        LOGGER.atWarn()</span>
+<span class="fc" id="L204">                .addKeyValue(&quot;event&quot;, event)</span>
+<span class="fc" id="L205">                .addKeyValue(&quot;itemId&quot;, itemId)</span>
+<span class="fc" id="L206">                .addKeyValue(&quot;ownerId&quot;, ownerId)</span>
+<span class="fc" id="L207">                .addKeyValue(&quot;reason&quot;, message)</span>
+<span class="fc" id="L208">                .log(&quot;Item operation rejected.&quot;);</span>
+
+<span class="fc" id="L210">        return new IllegalArgumentException(message);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>

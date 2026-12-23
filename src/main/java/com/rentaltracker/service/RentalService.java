@@ -1,94 +1,105 @@
-package com.rentaltracker.service;
 
-import com.rentaltracker.repository.RentalRepository;
-import com.rentaltracker.repository.UserRepository;
+package com.rentaltracker.service;
 
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import com.rentaltracker.infrastructure.DatabaseConnection;
-import com.rentaltracker.repository.ItemRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import com.rentaltracker.domain.User;
 import com.rentaltracker.domain.Item;
 import com.rentaltracker.domain.ItemStatus;
 import com.rentaltracker.domain.Rental;
-import com.rentaltracker.domain.RentalStatus;
-import java.time.LocalDateTime;
-
 import com.rentaltracker.domain.RentalDetails;
-import java.util.List;
+import com.rentaltracker.domain.RentalStatus;
+import com.rentaltracker.infrastructure.DatabaseConnection;
+import com.rentaltracker.repository.ItemRepository;
+import com.rentaltracker.repository.RentalRepository;
+import com.rentaltracker.repository.UserRepository;
+import com.rentaltracker.validation.RentalValidator;
 
 public class RentalService {
+
+    private static final Logger LOGGER =
+            LoggerFactory.getLogger(RentalService.class);
 
     private final RentalRepository rentalRepository;
     private final ItemRepository itemRepository;
     private final DatabaseConnection databaseConnection;
     private final UserRepository userRepository;
+    private final RentalValidator rentalValidator;
 
     public RentalService(
             DatabaseConnection databaseConnection,
             RentalRepository rentalRepository,
             ItemRepository itemRepository,
             UserRepository userRepository) {
+
         this.databaseConnection = databaseConnection;
         this.rentalRepository = rentalRepository;
         this.itemRepository = itemRepository;
         this.userRepository = userRepository;
+        this.rentalValidator = new RentalValidator();
     }
 
+    // Rent an available item belonging to another user.
     public int rentItem(
             int itemId,
-            int ownerId,
-            String renterUsername,
+            int renterId,
             int rentalDays) throws SQLException {
 
-        // Find the item
         Item item = itemRepository.findById(itemId);
 
         if (item == null) {
-            throw new IllegalArgumentException("Item does not exist.");
+            throw validationError(
+                    "RENTAL_VALIDATION_FAILED",
+                    "Item does not exist.",
+                    itemId,
+                    renterId);
         }
 
-        if (item.getOwnerId() != ownerId) {
-            throw new IllegalArgumentException(
-                    "You cannot rent another owner's item.");
+        if (item.getOwnerId() == renterId) {
+            throw validationError(
+                    "RENTAL_OWNERSHIP_VIOLATION",
+                    "You cannot rent your own item.",
+                    itemId,
+                    renterId);
         }
 
         if (item.getStatus() != ItemStatus.AVAILABLE) {
-            throw new IllegalArgumentException(
-                    "This item is not available for rent.");
+            throw validationError(
+                    "RENTAL_VALIDATION_FAILED",
+                    "This item is not available for rent.",
+                    itemId,
+                    renterId);
         }
 
-        if (rentalDays <= 0) {
-            throw new IllegalArgumentException(
-                    "Rental duration must be greater than zero.");
+        try {
+            rentalValidator.validate(rentalDays);
+        } catch (IllegalArgumentException e) {
+            throw validationError(
+                    "RENTAL_VALIDATION_FAILED",
+                    e.getMessage(),
+                    itemId,
+                    renterId);
         }
 
-        // Find or create the renter
-        User renter = userRepository.findByUsername(renterUsername);
-
-        if (renter == null) {
-            userRepository.save(new User(0, renterUsername, null));
-            renter = userRepository.findByUsername(renterUsername);
-        }
-
-        // Calculate rental dates
         LocalDateTime startTime = LocalDateTime.now();
         LocalDateTime dueDate = startTime.plusDays(rentalDays);
 
         Rental rental = new Rental(
                 0,
                 itemId,
-                renter.getId(),
+                renterId,
                 startTime,
                 dueDate,
                 null,
-                RentalStatus.ACTIVE);
+                RentalStatus.ACTIVE
+        );
 
-        // Save rental and update item together
+        // Save the rental and update the item in one transaction.
         try (Connection connection = databaseConnection.connect()) {
 
             connection.setAutoCommit(false);
@@ -99,34 +110,77 @@ public class RentalService {
                 itemRepository.updateStatus(
                         connection,
                         itemId,
-                        ItemStatus.RENTED);
+                        ItemStatus.RENTED
+                );
 
                 connection.commit();
+
+                LOGGER.atInfo()
+                        .addKeyValue("event", "RENTAL_CREATED")
+                        .addKeyValue("rentalId", rentalId)
+                        .addKeyValue("itemId", itemId)
+                        .addKeyValue("renterId", renterId)
+                        .addKeyValue("rentalDays", rentalDays)
+                        .log("Rental created successfully.");
 
                 return rentalId;
 
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
+
+                LOGGER.atError()
+                        .addKeyValue("event", "RENTAL_TRANSACTION_FAILED")
+                        .addKeyValue("itemId", itemId)
+                        .addKeyValue("renterId", renterId)
+                        .setCause(e)
+                        .log("Failed to create rental.");
+
                 throw e;
             }
         }
     }
 
-    public void returnItem(int rentalId) throws SQLException {
+    // Only the owner of the item can confirm its return.
+    public void returnItem(int rentalId, int ownerId) throws SQLException {
 
         Rental rental = rentalRepository.findById(rentalId);
 
         if (rental == null) {
-            throw new IllegalArgumentException("Rental does not exist.");
+            throw validationError(
+                    "RETURN_VALIDATION_FAILED",
+                    "Rental does not exist.",
+                    rentalId,
+                    ownerId);
         }
 
         if (rental.getStatus() != RentalStatus.ACTIVE) {
-            throw new IllegalArgumentException(
-                    "This rental has already been closed.");
+            throw validationError(
+                    "RETURN_VALIDATION_FAILED",
+                    "This rental has already been closed.",
+                    rentalId,
+                    ownerId);
         }
 
         Item item = itemRepository.findById(rental.getItemId());
 
+        if (item == null) {
+            throw validationError(
+                    "RETURN_VALIDATION_FAILED",
+                    "The item associated with this rental does not exist.",
+                    rentalId,
+                    ownerId);
+        }
+
+        // Check ownership before changing anything in the database.
+        if (item.getOwnerId() != ownerId) {
+            throw validationError(
+                    "RETURN_OWNERSHIP_VIOLATION",
+                    "You cannot confirm the return of another owner's item.",
+                    rentalId,
+                    ownerId);
+        }
+
+        // Close the rental and update the item in one transaction.
         try (Connection connection = databaseConnection.connect()) {
 
             connection.setAutoCommit(false);
@@ -134,24 +188,61 @@ public class RentalService {
             try {
                 rentalRepository.closeRental(connection, rentalId);
 
-                // Keep the item unlisted if it was delisted while rented.
+                // An item that was delisted remains unlisted.
                 if (item.getStatus() == ItemStatus.RENTED) {
                     itemRepository.updateStatus(
                             connection,
                             item.getId(),
-                            ItemStatus.AVAILABLE);
+                            ItemStatus.AVAILABLE
+                    );
                 }
 
                 connection.commit();
 
+                LOGGER.atInfo()
+                        .addKeyValue("event", "RETURN_CONFIRMED")
+                        .addKeyValue("rentalId", rentalId)
+                        .addKeyValue("itemId", item.getId())
+                        .addKeyValue("ownerId", ownerId)
+                        .log("Item return confirmed successfully.");
+
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
+
+                LOGGER.atError()
+                        .addKeyValue("event", "RETURN_TRANSACTION_FAILED")
+                        .addKeyValue("rentalId", rentalId)
+                        .addKeyValue("ownerId", ownerId)
+                        .setCause(e)
+                        .log("Failed to confirm item return.");
+
                 throw e;
             }
         }
     }
 
-    public List<RentalDetails> getActiveRentals(int ownerId) throws SQLException {
-        return rentalRepository.findAllActiveRentalDetailsByOwnerId(ownerId);
+    // Get active rentals for items owned by a user.
+    public List<RentalDetails> getActiveRentals(int ownerId)
+            throws SQLException {
+
+        return rentalRepository
+                .findAllActiveRentalDetailsByOwnerId(ownerId);
+    }
+
+    // Log rejected rental and return operations.
+    private IllegalArgumentException validationError(
+            String event,
+            String message,
+            int recordId,
+            int userId) {
+
+        LOGGER.atWarn()
+                .addKeyValue("event", event)
+                .addKeyValue("recordId", recordId)
+                .addKeyValue("userId", userId)
+                .addKeyValue("reason", message)
+                .log("Rental operation rejected.");
+
+        return new IllegalArgumentException(message);
     }
 }

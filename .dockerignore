@@ -1,0 +1,9 @@
+target/
+.git/
+.idea/
+.vscode/
+logs/
+*.db
+*.db-shm
+*.db-wal
+coverage/
