@@ -1,7 +1,6 @@
 
 package com.rentaltracker.service;
 
-import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -43,7 +42,7 @@ public class RentalService {
     public int rentItem(
             int itemId,
             int renterId,
-            int rentalDays) throws SQLException {
+            int rentalDays) {
 
         Item item = itemRepository.findById(itemId);
 
@@ -111,7 +110,7 @@ public class RentalService {
     }
 
     // Only the owner of the item can confirm its return.
-    public void returnItem(int rentalId, int ownerId) throws SQLException {
+    public void returnItem(int rentalId, int ownerId) {
 
         Rental rental = rentalRepository.findById(rentalId);
 
@@ -166,8 +165,7 @@ public class RentalService {
     }
 
     // Get active rentals for items owned by a user.
-    public List<RentalDetails> getActiveRentals(int ownerId)
-            throws SQLException {
+    public List<RentalDetails> getActiveRentals(int ownerId) {
 
         return rentalRepository
                 .findAllActiveRentalDetailsByOwnerId(ownerId);

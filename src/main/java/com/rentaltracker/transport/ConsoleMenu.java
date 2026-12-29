@@ -4,13 +4,13 @@ package com.rentaltracker.transport;
 import com.rentaltracker.domain.User;
 import com.rentaltracker.domain.Item;
 import com.rentaltracker.domain.RentalDetails;
+import com.rentaltracker.exception.DatabaseOperationException;
 import com.rentaltracker.service.ItemService;
 import com.rentaltracker.service.RentalService;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.sql.SQLException;
 import java.util.List;
 import java.util.Scanner;
 
@@ -93,7 +93,7 @@ public class ConsoleMenu {
                                 "Invalid choice. Please choose 1 to 5.");
                 }
 
-            } catch (SQLException e) {
+            } catch (DatabaseOperationException e) {
 
                 LOGGER.atError()
                         .addKeyValue("event", "MENU_DATABASE_ERROR")
@@ -104,7 +104,7 @@ public class ConsoleMenu {
                         .log("Database error while processing menu action");
 
                 System.out.println(
-                        "Database error: " + e.getMessage());
+                        "A database operation failed. Please try again.");
             }
         }
     }
@@ -164,7 +164,7 @@ public class ConsoleMenu {
 
     // View personal inventory
 
-    private void viewInventory() throws SQLException {
+    private void viewInventory() {
 
         int page = 0;
 
@@ -326,7 +326,7 @@ public class ConsoleMenu {
 
     // Browse and rent items belonging to other users
 
-    private void browseListings() throws SQLException {
+    private void browseListings() {
 
         System.out.println("\n=== Browse listings ===");
 
@@ -449,7 +449,7 @@ public class ConsoleMenu {
 
     // Confirm a return
 
-    private void confirmReturn() throws SQLException {
+    private void confirmReturn() {
 
         System.out.println("\n=== Confirm a return ===");
 

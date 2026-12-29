@@ -9,12 +9,12 @@ import org.slf4j.LoggerFactory;
 
 import com.rentaltracker.domain.ItemStatus;
 import com.rentaltracker.domain.Rental;
+import com.rentaltracker.exception.DatabaseOperationException;
 import com.rentaltracker.infrastructure.DatabaseConnection;
 
 public class RentalTransactionRepository {
 
-    private static final Logger LOGGER =
-            LoggerFactory.getLogger(RentalTransactionRepository.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(RentalTransactionRepository.class);
 
     private final DatabaseConnection databaseConnection;
     private final RentalRepository rentalRepository;
@@ -30,8 +30,7 @@ public class RentalTransactionRepository {
         this.itemRepository = itemRepository;
     }
 
-    public int createRental(Rental rental, int itemId)
-            throws SQLException {
+    public int createRental(Rental rental, int itemId) {
 
         try (Connection connection = databaseConnection.connect()) {
 
@@ -43,8 +42,7 @@ public class RentalTransactionRepository {
                 itemRepository.updateStatus(
                         connection,
                         itemId,
-                        ItemStatus.RENTED
-                );
+                        ItemStatus.RENTED);
 
                 connection.commit();
 
@@ -62,13 +60,18 @@ public class RentalTransactionRepository {
 
                 throw e;
             }
+
+        } catch (SQLException e) {
+            throw new DatabaseOperationException(
+                    "Failed to create rental due to a database error.",
+                    e);
         }
     }
 
     public void confirmReturn(
             int rentalId,
             int itemId,
-            ItemStatus currentItemStatus) throws SQLException {
+            ItemStatus currentItemStatus) {
 
         try (Connection connection = databaseConnection.connect()) {
 
@@ -81,8 +84,7 @@ public class RentalTransactionRepository {
                     itemRepository.updateStatus(
                             connection,
                             itemId,
-                            ItemStatus.AVAILABLE
-                    );
+                            ItemStatus.AVAILABLE);
                 }
 
                 connection.commit();
@@ -93,10 +95,16 @@ public class RentalTransactionRepository {
                 LOGGER.atError()
                         .addKeyValue("event", "RETURN_TRANSACTION_FAILED")
                         .addKeyValue("rentalId", rentalId)
+                        .setCause(e)
                         .log("Failed to confirm item return.");
 
                 throw e;
             }
+
+        } catch (SQLException e) {
+            throw new DatabaseOperationException(
+                    "Failed to confirm item return due to a database error.",
+                    e);
         }
     }
 
