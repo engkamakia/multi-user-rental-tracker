@@ -104,6 +104,21 @@ void shouldLogSuccessfulDatabaseConnection() throws Exception {
                         )
         );
 
+        assertTrue(
+        listAppender.list.stream()
+                .anyMatch(event ->
+                        event.getLevel().toString().equals("INFO")
+                                && event.getKeyValuePairs().stream()
+                                        .anyMatch(pair ->
+                                                pair.key.equals("event")
+                                                        && pair.value.equals(
+                                                                "DATABASE_CONNECTION_CLOSED"
+                                                        )
+                                        )
+                ),
+        "Expected database connection closure to be logged at INFO level."
+);
+
     } finally {
         logger.detachAppender(listAppender);
         listAppender.stop();

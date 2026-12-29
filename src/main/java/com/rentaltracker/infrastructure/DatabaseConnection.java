@@ -1,13 +1,15 @@
 
 package com.rentaltracker.infrastructure;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,8 +18,7 @@ import com.rentaltracker.exception.DatabaseConnectionException;
 
 public class DatabaseConnection {
 
-    private static final Logger LOGGER =
-            LoggerFactory.getLogger(DatabaseConnection.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(DatabaseConnection.class);
 
     private final String url;
 
@@ -45,15 +46,27 @@ public class DatabaseConnection {
                     .addKeyValue("database", "SQLite")
                     .log("Database connection established.");
 
-            return connection;
+            return wrapConnection(connection);
 
         } catch (SQLException e) {
 
             if (connection != null) {
                 try {
                     connection.close();
+
+                    LOGGER.atInfo()
+                            .addKeyValue("event", "DATABASE_CONNECTION_CLOSED")
+                            .addKeyValue("database", "SQLite")
+                            .log("Database connection closed after connection setup failure.");
+
                 } catch (SQLException closeException) {
                     e.addSuppressed(closeException);
+
+                    LOGGER.atError()
+                            .addKeyValue("event", "DATABASE_CONNECTION_CLOSE_FAILED")
+                            .addKeyValue("database", "SQLite")
+                            .setCause(closeException)
+                            .log("Unable to close database connection.");
                 }
             }
 
@@ -68,6 +81,50 @@ public class DatabaseConnection {
         }
     }
 
+    private Connection wrapConnection(Connection connection) {
+
+        return (Connection) Proxy.newProxyInstance(
+                Connection.class.getClassLoader(),
+                new Class<?>[] { Connection.class },
+                (proxy, method, args) -> {
+
+                    try {
+                        Object result = method.invoke(connection, args);
+
+                        if (method.getName().equals("close")
+                                && method.getParameterCount() == 0) {
+
+                            LOGGER.atInfo()
+                                    .addKeyValue(
+                                            "event",
+                                            "DATABASE_CONNECTION_CLOSED")
+                                    .addKeyValue("database", "SQLite")
+                                    .log("Database connection closed.");
+                        }
+
+                        return result;
+
+                    } catch (InvocationTargetException e) {
+
+                        Throwable cause = e.getCause();
+
+                        if (method.getName().equals("close")
+                                && method.getParameterCount() == 0) {
+
+                            LOGGER.atError()
+                                    .addKeyValue(
+                                            "event",
+                                            "DATABASE_CONNECTION_CLOSE_FAILED")
+                                    .addKeyValue("database", "SQLite")
+                                    .setCause(cause)
+                                    .log("Unable to close database connection.");
+                        }
+
+                        throw cause;
+                    }
+                });
+    }
+
     public void initializeDatabase() throws SQLException, IOException {
 
         try (Connection connection = connect();
@@ -80,8 +137,7 @@ public class DatabaseConnection {
 
             String schema = new String(
                     input.readAllBytes(),
-                    StandardCharsets.UTF_8
-            );
+                    StandardCharsets.UTF_8);
 
             String[] statements = schema.split(";");
 
