@@ -1,4 +1,3 @@
-
 package com.rentaltracker.transport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -19,6 +18,7 @@ import com.rentaltracker.domain.RentalStatus;
 import com.rentaltracker.infrastructure.DatabaseConnection;
 import com.rentaltracker.repository.ItemRepository;
 import com.rentaltracker.repository.RentalRepository;
+import com.rentaltracker.repository.RentalTransactionRepository;
 import com.rentaltracker.repository.UserRepository;
 import com.rentaltracker.service.ItemService;
 import com.rentaltracker.service.RentalService;
@@ -72,11 +72,11 @@ class ConsoleMenuTest {
         RentalRepository rentalRepository =
                 new RentalRepository(databaseConnection);
 
-       itemService = new ItemService(
-        itemRepository,
-        rentalRepository,
-        userRepository
-);
+        itemService = new ItemService(
+                itemRepository,
+                rentalRepository,
+                userRepository
+        );
     }
 
     @AfterEach
@@ -86,11 +86,23 @@ class ConsoleMenuTest {
 
     private RentalService createRentalService() {
 
+        RentalRepository rentalRepository =
+                new RentalRepository(databaseConnection);
+
+        ItemRepository itemRepository =
+                new ItemRepository(databaseConnection);
+
+        RentalTransactionRepository rentalTransactionRepository =
+                new RentalTransactionRepository(
+                        databaseConnection,
+                        rentalRepository,
+                        itemRepository
+                );
+
         return new RentalService(
-                databaseConnection,
-                new RentalRepository(databaseConnection),
-                new ItemRepository(databaseConnection),
-                new UserRepository(databaseConnection)
+                rentalRepository,
+                itemRepository,
+                rentalTransactionRepository
         );
     }
 

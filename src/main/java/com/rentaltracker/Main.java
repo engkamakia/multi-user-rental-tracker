@@ -6,6 +6,7 @@ import com.rentaltracker.infrastructure.DatabaseConnection;
 import com.rentaltracker.repository.UserRepository;
 import com.rentaltracker.repository.ItemRepository;
 import com.rentaltracker.repository.RentalRepository;
+import com.rentaltracker.repository.RentalTransactionRepository;
 import com.rentaltracker.security.PasswordHasher;
 import com.rentaltracker.service.AuthenticationService;
 import com.rentaltracker.service.ItemService;
@@ -71,12 +72,17 @@ public class Main {
                             rentalRepository,
                             userRepository);
 
-            RentalService rentalService =
-                    new RentalService(
+            RentalTransactionRepository rentalTransactionRepository =
+                    new RentalTransactionRepository(
                             databaseConnection,
                             rentalRepository,
+                            itemRepository);
+
+            RentalService rentalService =
+                    new RentalService(
+                            rentalRepository,
                             itemRepository,
-                            userRepository);
+                            rentalTransactionRepository);
 
             System.out.println(
                     "Welcome, " + authenticatedUser.getUsername() + "!");
@@ -172,8 +178,8 @@ public class Main {
                     return null;
 
                 default:
-    System.out.println(
-            "Invalid choice. Please choose 1, 2 or 3.");
+                    System.out.println(
+                            "Invalid choice. Please choose 1, 2 or 3.");
             }
         }
     }

@@ -1,7 +1,6 @@
 
 package com.rentaltracker.service;
 
-import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -14,10 +13,9 @@ import com.rentaltracker.domain.ItemStatus;
 import com.rentaltracker.domain.Rental;
 import com.rentaltracker.domain.RentalDetails;
 import com.rentaltracker.domain.RentalStatus;
-import com.rentaltracker.infrastructure.DatabaseConnection;
 import com.rentaltracker.repository.ItemRepository;
 import com.rentaltracker.repository.RentalRepository;
-import com.rentaltracker.repository.UserRepository;
+import com.rentaltracker.repository.RentalTransactionRepository;
 import com.rentaltracker.validation.RentalValidator;
 
 public class RentalService {
@@ -27,20 +25,17 @@ public class RentalService {
 
     private final RentalRepository rentalRepository;
     private final ItemRepository itemRepository;
-    private final DatabaseConnection databaseConnection;
-    private final UserRepository userRepository;
+    private final RentalTransactionRepository rentalTransactionRepository;
     private final RentalValidator rentalValidator;
 
     public RentalService(
-            DatabaseConnection databaseConnection,
             RentalRepository rentalRepository,
             ItemRepository itemRepository,
-            UserRepository userRepository) {
+            RentalTransactionRepository rentalTransactionRepository) {
 
-        this.databaseConnection = databaseConnection;
         this.rentalRepository = rentalRepository;
         this.itemRepository = itemRepository;
-        this.userRepository = userRepository;
+        this.rentalTransactionRepository = rentalTransactionRepository;
         this.rentalValidator = new RentalValidator();
     }
 
@@ -99,45 +94,20 @@ public class RentalService {
                 RentalStatus.ACTIVE
         );
 
-        // Save the rental and update the item in one transaction.
-        try (Connection connection = databaseConnection.connect()) {
+        int rentalId = rentalTransactionRepository.createRental(
+                rental,
+                itemId
+        );
 
-            connection.setAutoCommit(false);
+        LOGGER.atInfo()
+                .addKeyValue("event", "RENTAL_CREATED")
+                .addKeyValue("rentalId", rentalId)
+                .addKeyValue("itemId", itemId)
+                .addKeyValue("renterId", renterId)
+                .addKeyValue("rentalDays", rentalDays)
+                .log("Rental created successfully.");
 
-            try {
-                int rentalId = rentalRepository.save(connection, rental);
-
-                itemRepository.updateStatus(
-                        connection,
-                        itemId,
-                        ItemStatus.RENTED
-                );
-
-                connection.commit();
-
-                LOGGER.atInfo()
-                        .addKeyValue("event", "RENTAL_CREATED")
-                        .addKeyValue("rentalId", rentalId)
-                        .addKeyValue("itemId", itemId)
-                        .addKeyValue("renterId", renterId)
-                        .addKeyValue("rentalDays", rentalDays)
-                        .log("Rental created successfully.");
-
-                return rentalId;
-
-            } catch (SQLException | RuntimeException e) {
-                connection.rollback();
-
-                LOGGER.atError()
-                        .addKeyValue("event", "RENTAL_TRANSACTION_FAILED")
-                        .addKeyValue("itemId", itemId)
-                        .addKeyValue("renterId", renterId)
-                        .setCause(e)
-                        .log("Failed to create rental.");
-
-                throw e;
-            }
-        }
+        return rentalId;
     }
 
     // Only the owner of the item can confirm its return.
@@ -181,44 +151,18 @@ public class RentalService {
         }
 
         // Close the rental and update the item in one transaction.
-        try (Connection connection = databaseConnection.connect()) {
+        rentalTransactionRepository.confirmReturn(
+                rentalId,
+                item.getId(),
+                item.getStatus()
+        );
 
-            connection.setAutoCommit(false);
-
-            try {
-                rentalRepository.closeRental(connection, rentalId);
-
-                // An item that was delisted remains unlisted.
-                if (item.getStatus() == ItemStatus.RENTED) {
-                    itemRepository.updateStatus(
-                            connection,
-                            item.getId(),
-                            ItemStatus.AVAILABLE
-                    );
-                }
-
-                connection.commit();
-
-                LOGGER.atInfo()
-                        .addKeyValue("event", "RETURN_CONFIRMED")
-                        .addKeyValue("rentalId", rentalId)
-                        .addKeyValue("itemId", item.getId())
-                        .addKeyValue("ownerId", ownerId)
-                        .log("Item return confirmed successfully.");
-
-            } catch (SQLException | RuntimeException e) {
-                connection.rollback();
-
-                LOGGER.atError()
-                        .addKeyValue("event", "RETURN_TRANSACTION_FAILED")
-                        .addKeyValue("rentalId", rentalId)
-                        .addKeyValue("ownerId", ownerId)
-                        .setCause(e)
-                        .log("Failed to confirm item return.");
-
-                throw e;
-            }
-        }
+        LOGGER.atInfo()
+                .addKeyValue("event", "RETURN_CONFIRMED")
+                .addKeyValue("rentalId", rentalId)
+                .addKeyValue("itemId", item.getId())
+                .addKeyValue("ownerId", ownerId)
+                .log("Item return confirmed successfully.");
     }
 
     // Get active rentals for items owned by a user.

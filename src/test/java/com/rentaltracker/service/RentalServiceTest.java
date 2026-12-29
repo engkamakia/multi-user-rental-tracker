@@ -12,6 +12,7 @@ import com.rentaltracker.infrastructure.DatabaseConnection;
 
 import com.rentaltracker.repository.ItemRepository;
 import com.rentaltracker.repository.RentalRepository;
+import com.rentaltracker.repository.RentalTransactionRepository;
 import com.rentaltracker.repository.UserRepository;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +39,7 @@ class RentalServiceTest {
     private ItemRepository itemRepository;
     private RentalRepository rentalRepository;
     private UserRepository userRepository;
+    private RentalTransactionRepository rentalTransactionRepository;
     private RentalService rentalService;
 
     private int ownerId;
@@ -56,6 +58,12 @@ class RentalServiceTest {
         rentalRepository = new RentalRepository(databaseConnection);
         userRepository = new UserRepository(databaseConnection);
 
+        rentalTransactionRepository = new RentalTransactionRepository(
+                databaseConnection,
+                rentalRepository,
+                itemRepository
+        );
+
         // Create the item owner.
         userRepository.save(new User(0, "owner", null));
         ownerId = userRepository.findByUsername("owner").getId();
@@ -65,10 +73,9 @@ class RentalServiceTest {
         renterId = userRepository.findByUsername("renter").getId();
 
         rentalService = new RentalService(
-                databaseConnection,
                 rentalRepository,
                 itemRepository,
-                userRepository
+                rentalTransactionRepository
         );
     }
 
@@ -180,7 +187,7 @@ class RentalServiceTest {
         );
     }
 
-        @Test
+    @Test
     void shouldReturnRentalAndMakeItemAvailable() throws Exception {
 
         int itemId = createItem("Bicycle", ItemStatus.AVAILABLE);
@@ -280,156 +287,156 @@ class RentalServiceTest {
     }
 
     @Test
-void shouldLogSuccessfulRentalCreation() throws Exception {
+    void shouldLogSuccessfulRentalCreation() throws Exception {
 
-    Logger logger = (Logger) LoggerFactory.getLogger(
-            RentalService.class
-    );
-
-    ListAppender<ILoggingEvent> listAppender =
-            new ListAppender<>();
-
-    listAppender.start();
-    logger.addAppender(listAppender);
-
-    try {
-        int itemId = createItem(
-                "Bicycle",
-                ItemStatus.AVAILABLE
+        Logger logger = (Logger) LoggerFactory.getLogger(
+                RentalService.class
         );
 
-        int rentalId = rentalService.rentItem(
-                itemId,
-                renterId,
-                3
-        );
+        ListAppender<ILoggingEvent> listAppender =
+                new ListAppender<>();
 
-        assertTrue(
-                listAppender.list.stream()
-                        .anyMatch(event ->
-                                event.getKeyValuePairs().stream()
-                                        .anyMatch(pair ->
-                                                pair.key.equals("event")
-                                                        && pair.value.equals("RENTAL_CREATED")
-                                        )
-                        )
-        );
+        listAppender.start();
+        logger.addAppender(listAppender);
 
-        assertTrue(
-                listAppender.list.stream()
-                        .anyMatch(event ->
-                                event.getKeyValuePairs().stream()
-                                        .anyMatch(pair ->
-                                                pair.key.equals("rentalId")
-                                                        && pair.value.equals(rentalId)
-                                        )
-                        )
-        );
+        try {
+            int itemId = createItem(
+                    "Bicycle",
+                    ItemStatus.AVAILABLE
+            );
 
-        assertTrue(
-                listAppender.list.stream()
-                        .anyMatch(event ->
-                                event.getKeyValuePairs().stream()
-                                        .anyMatch(pair ->
-                                                pair.key.equals("itemId")
-                                                        && pair.value.equals(itemId)
-                                        )
-                        )
-        );
+            int rentalId = rentalService.rentItem(
+                    itemId,
+                    renterId,
+                    3
+            );
 
-        assertTrue(
-                listAppender.list.stream()
-                        .anyMatch(event ->
-                                event.getKeyValuePairs().stream()
-                                        .anyMatch(pair ->
-                                                pair.key.equals("renterId")
-                                                        && pair.value.equals(renterId)
-                                        )
-                        )
-        );
+            assertTrue(
+                    listAppender.list.stream()
+                            .anyMatch(event ->
+                                    event.getKeyValuePairs().stream()
+                                            .anyMatch(pair ->
+                                                    pair.key.equals("event")
+                                                            && pair.value.equals("RENTAL_CREATED")
+                                            )
+                            )
+            );
 
-    } finally {
-        logger.detachAppender(listAppender);
-        listAppender.stop();
+            assertTrue(
+                    listAppender.list.stream()
+                            .anyMatch(event ->
+                                    event.getKeyValuePairs().stream()
+                                            .anyMatch(pair ->
+                                                    pair.key.equals("rentalId")
+                                                            && pair.value.equals(rentalId)
+                                            )
+                            )
+            );
+
+            assertTrue(
+                    listAppender.list.stream()
+                            .anyMatch(event ->
+                                    event.getKeyValuePairs().stream()
+                                            .anyMatch(pair ->
+                                                    pair.key.equals("itemId")
+                                                            && pair.value.equals(itemId)
+                                            )
+                            )
+            );
+
+            assertTrue(
+                    listAppender.list.stream()
+                            .anyMatch(event ->
+                                    event.getKeyValuePairs().stream()
+                                            .anyMatch(pair ->
+                                                    pair.key.equals("renterId")
+                                                            && pair.value.equals(renterId)
+                                            )
+                            )
+            );
+
+        } finally {
+            logger.detachAppender(listAppender);
+            listAppender.stop();
+        }
     }
-}
 
-@Test
-void shouldLogSuccessfulRentalReturn() throws Exception {
+    @Test
+    void shouldLogSuccessfulRentalReturn() throws Exception {
 
-    Logger logger = (Logger) LoggerFactory.getLogger(
-            RentalService.class
-    );
-
-    ListAppender<ILoggingEvent> listAppender =
-            new ListAppender<>();
-
-    listAppender.start();
-    logger.addAppender(listAppender);
-
-    try {
-        int itemId = createItem(
-                "Bicycle",
-                ItemStatus.AVAILABLE
+        Logger logger = (Logger) LoggerFactory.getLogger(
+                RentalService.class
         );
 
-        int rentalId = rentalService.rentItem(
-                itemId,
-                renterId,
-                3
-        );
+        ListAppender<ILoggingEvent> listAppender =
+                new ListAppender<>();
 
-        listAppender.list.clear();
+        listAppender.start();
+        logger.addAppender(listAppender);
 
-        rentalService.returnItem(rentalId, ownerId);
+        try {
+            int itemId = createItem(
+                    "Bicycle",
+                    ItemStatus.AVAILABLE
+            );
 
-        assertTrue(
-                listAppender.list.stream()
-                        .anyMatch(event ->
-                                event.getKeyValuePairs().stream()
-                                        .anyMatch(pair ->
-                                                pair.key.equals("event")
-                                                        && pair.value.equals("RETURN_CONFIRMED")
-                                        )
-                        )
-        );
+            int rentalId = rentalService.rentItem(
+                    itemId,
+                    renterId,
+                    3
+            );
 
-        assertTrue(
-                listAppender.list.stream()
-                        .anyMatch(event ->
-                                event.getKeyValuePairs().stream()
-                                        .anyMatch(pair ->
-                                                pair.key.equals("rentalId")
-                                                        && pair.value.equals(rentalId)
-                                        )
-                        )
-        );
+            listAppender.list.clear();
 
-        assertTrue(
-                listAppender.list.stream()
-                        .anyMatch(event ->
-                                event.getKeyValuePairs().stream()
-                                        .anyMatch(pair ->
-                                                pair.key.equals("itemId")
-                                                        && pair.value.equals(itemId)
-                                        )
-                        )
-        );
+            rentalService.returnItem(rentalId, ownerId);
 
-        assertTrue(
-                listAppender.list.stream()
-                        .anyMatch(event ->
-                                event.getKeyValuePairs().stream()
-                                        .anyMatch(pair ->
-                                                pair.key.equals("ownerId")
-                                                        && pair.value.equals(ownerId)
-                                        )
-                        )
-        );
+            assertTrue(
+                    listAppender.list.stream()
+                            .anyMatch(event ->
+                                    event.getKeyValuePairs().stream()
+                                            .anyMatch(pair ->
+                                                    pair.key.equals("event")
+                                                            && pair.value.equals("RETURN_CONFIRMED")
+                                            )
+                            )
+            );
 
-    } finally {
-        logger.detachAppender(listAppender);
-        listAppender.stop();
+            assertTrue(
+                    listAppender.list.stream()
+                            .anyMatch(event ->
+                                    event.getKeyValuePairs().stream()
+                                            .anyMatch(pair ->
+                                                    pair.key.equals("rentalId")
+                                                            && pair.value.equals(rentalId)
+                                            )
+                            )
+            );
+
+            assertTrue(
+                    listAppender.list.stream()
+                            .anyMatch(event ->
+                                    event.getKeyValuePairs().stream()
+                                            .anyMatch(pair ->
+                                                    pair.key.equals("itemId")
+                                                            && pair.value.equals(itemId)
+                                            )
+                            )
+            );
+
+            assertTrue(
+                    listAppender.list.stream()
+                            .anyMatch(event ->
+                                    event.getKeyValuePairs().stream()
+                                            .anyMatch(pair ->
+                                                    pair.key.equals("ownerId")
+                                                            && pair.value.equals(ownerId)
+                                            )
+                            )
+            );
+
+        } finally {
+            logger.detachAppender(listAppender);
+            listAppender.stop();
+        }
     }
-}
 }
